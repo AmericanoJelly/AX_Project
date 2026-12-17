@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AX Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: 왼쪽 내비게이션(회사 › 대시보드 › 라인 / System Architecture) + 오른쪽 화면. 라인 화면 = 상태 한 줄 → 숫자 3개 → 공정 배치 → 추이·알림 */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --floor:#f9fafb; --chip:#f2f4f6;
+  --ink:#191f28; --ink-2:#4e5968; --ink-3:#6b7684; --line:#e5e8eb;
+  --blue:#3182f6; --blue-soft:#e8f3ff; --blue-ink:#1b5fd1;
+  --ok:#03b26c; --ok-soft:#e5f8ef; --warn:#f59500; --warn-soft:#fff4e0; --crit:#f04452; --crit-soft:#ffeeef;
+  --ok-ink:#037a4b; --warn-ink:#b85400; --crit-ink:#cc1f2e; --on-crit:#ffffff;
+  --font:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101013; --surface:#1c1c21; --floor:#232329; --chip:#2c2c35;
+    --ink:#f2f3f5; --ink-2:#b0b8c1; --ink-3:#959fab; --line:#2f3038;
+    --blue:#4c94ff; --blue-soft:rgba(76,148,255,.16);
+    --ok:#20c77f; --ok-soft:rgba(32,199,127,.15); --warn:#ffac33; --warn-soft:rgba(255,172,51,.15); --crit:#ff5f6b; --crit-soft:rgba(255,95,107,.16);
+    --blue-ink:#8bb8ff; --ok-ink:#5ce3a8; --warn-ink:#ffc266; --crit-ink:#ff8a93; --on-crit:#2a0a0e;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101013; --surface:#1c1c21; --floor:#232329; --chip:#2c2c35;
+  --ink:#f2f3f5; --ink-2:#b0b8c1; --ink-3:#959fab; --line:#2f3038;
+  --blue:#4c94ff; --blue-soft:rgba(76,148,255,.16);
+  --ok:#20c77f; --ok-soft:rgba(32,199,127,.15); --warn:#ffac33; --warn-soft:rgba(255,172,51,.15); --crit:#ff5f6b; --crit-soft:rgba(255,95,107,.16);
+  --blue-ink:#8bb8ff; --ok-ink:#5ce3a8; --warn-ink:#ffc266; --crit-ink:#ff8a93; --on-crit:#2a0a0e;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.5;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  padding-block:24px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.app{max-width:1680px; margin:0 auto; display:grid; grid-template-columns:232px minmax(0,1fr); gap:24px; align-items:start}
+button{font:inherit; color:inherit; cursor:pointer; border:0; background:none}
+button:focus-visible{outline:2px solid var(--blue); outline-offset:3px}
+.card{background:var(--surface); border-radius:24px; padding:24px}
+.sub{color:var(--ink-3); font-size:13px}
+
+/* nav */
+.nav{position:sticky; top:calc(24px + env(safe-area-inset-top, 0px)); background:var(--surface); border-radius:24px; padding:20px 12px; display:grid; gap:4px}
+.brand{padding:0 12px 8px; text-align:left; font-weight:700; font-size:17px; letter-spacing:-.01em}
+.brand span{display:block; font-size:12px; font-weight:400; color:var(--ink-3)}
+.group{display:flex; align-items:center; gap:6px; margin-top:10px; padding:8px 12px; border-radius:12px; font-size:17px; font-weight:700; color:var(--ink); text-decoration:none; transition:background .15s}
+.group:hover{background:var(--chip)}
+.group:focus-visible{outline:2px solid var(--blue); outline-offset:3px}
+.group svg{color:var(--ink-3)}
+.nav-items{display:grid; gap:2px}
+.item{display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border-radius:12px; text-align:left; font-size:15px; color:var(--ink-2); transition:background .15s}
+.item:hover{background:var(--chip)}
+.item[aria-current="page"]{background:var(--blue-soft); color:var(--blue-ink); font-weight:700}
+.item .grow{flex:1}
+.item .ico{width:20px; height:20px; display:grid; place-items:center; color:inherit}
+.item.head{cursor:default}
+.item.head:hover{background:none}
+.item.head.has-on{color:var(--ink); font-weight:600}
+.item.child{padding-left:42px; font-size:14px}
+
+/* status */
+.dot{width:8px; height:8px; border-radius:50%; flex:none; background:var(--ok)}
+.dot[data-s="warn"],.dot[data-s="stop"]{background:var(--crit); animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.pill{display:inline-flex; align-items:center; padding:3px 9px; border-radius:8px; font-size:12px; font-weight:700; background:var(--ok-soft); color:var(--ok-ink); white-space:nowrap}
+.pill[data-s="warn"],.pill[data-s="stop"]{background:var(--crit); color:var(--on-crit)}
+.type{display:inline-flex; align-items:center; padding:4px 10px; border-radius:8px; font-size:13px; font-weight:700; background:var(--blue-soft); color:var(--blue-ink); letter-spacing:0; vertical-align:middle}
+.type[data-t="일체형"]{background:var(--ink); color:var(--surface)}
+.ntype{font-size:12px; font-weight:500; color:var(--ink-3); margin-left:4px}
+.item.child.alert{color:var(--crit-ink); font-weight:600}
+
+/* 확인 필요 배너 */
+.alarm{display:flex; align-items:center; gap:14px; padding:16px 20px; border-radius:20px; background:var(--crit); color:var(--on-crit); animation:flash 1.6s ease-in-out infinite}
+.alarm .dot{background:var(--on-crit)}
+.alarm .txt{flex:1; display:grid; gap:2px}
+.alarm b{font-size:16px; font-weight:700}
+.alarm .txt span{font-size:14px}
+.alarm button{padding:8px 14px; border-radius:12px; background:color-mix(in srgb,var(--on-crit) 20%,transparent); font-weight:700; font-size:14px; white-space:nowrap}
+@keyframes flash{50%{background:color-mix(in srgb,var(--crit) 80%,var(--surface))}}
+
+/* page */
+.page{display:grid; gap:16px; min-width:0}
+.top{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; padding:4px 4px 8px}
+.top h1{margin:6px 0 0; font-size:26px; font-weight:700; letter-spacing:-.02em; text-wrap:balance}
+.top h1 em{font-style:normal; color:var(--crit-ink)}
+.meta-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+/* 상단 헤더: 업체 | 라인 크게 + 상태 */
+.hero{display:flex; justify-content:space-between; align-items:center; gap:16px 24px; flex-wrap:wrap; padding:24px 28px}
+.hero-name{margin:0; display:flex; align-items:center; gap:16px; flex-wrap:wrap; font-size:38px; font-weight:800; letter-spacing:-.03em; line-height:1.15}
+.hero-name .co{color:var(--blue-ink)}
+.hero-name .sep{width:3px; height:.8em; border-radius:2px; background:var(--line)}
+.hero-meta{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; font-size:15px; color:var(--ink-3)}
+.hero-meta .type{font-size:14px}
+.hero-meta .prod{font-weight:600; color:var(--ink-2)}
+.hero-meta i.sep{width:3px; height:3px; border-radius:50%; background:var(--ink-3)}
+.hero-state{display:inline-flex; align-items:center; gap:10px; padding:14px 20px; border-radius:16px; background:var(--ok-soft); color:var(--ok-ink); font-size:18px; font-weight:700; white-space:nowrap}
+.hero-state .dot{width:10px; height:10px}
+.hero-state[data-s="warn"],.hero-state[data-s="stop"]{background:var(--crit-soft); color:var(--crit-ink)}
+.clock{color:var(--ink-3); font-size:14px}
+.card h2{margin:0 0 16px; font-size:18px; font-weight:700; letter-spacing:-.01em; display:flex; align-items:center; gap:8px}
+
+/* KPI */
+.kpis{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+.kpi{display:grid; gap:4px; align-content:start}
+.kpi .lbl{font-size:14px; color:var(--ink-2)}
+.kpi .val{font-size:30px; font-weight:700; letter-spacing:-.02em; line-height:1.25}
+.kpi .val small{font-size:16px; font-weight:500; color:var(--ink-3); margin-left:2px}
+.bar{height:6px; border-radius:3px; background:var(--chip); overflow:hidden; margin-top:6px}
+.bar i{display:block; height:100%; border-radius:3px; background:var(--blue); transition:width .6s}
+
+/* floor */
+.floor-scroll{overflow-x:auto}
+.floor{background:var(--floor); border-radius:20px; padding:20px}
+.zones,.lane{display:grid; gap:20px; align-items:center}
+.zones{margin-bottom:12px}
+.zones span{font-size:13px; color:var(--ink-3); text-align:center}
+.lane{position:relative}
+.track{position:absolute; left:40px; right:40px; top:50%; height:2px; background:var(--line); overflow:hidden}
+.flow{position:absolute; top:-2px; left:-6%; width:6%; height:6px; border-radius:3px; background:var(--blue); opacity:.55; animation:flow 4.5s linear infinite}
+.floor.halt .flow{animation-play-state:paused; background:var(--ink-3)}
+@keyframes flow{from{left:-6%}to{left:100%}}
+.node{position:relative; z-index:1; justify-self:center; width:64px; height:64px; border-radius:20px; background:var(--surface); display:grid; place-items:center; text-align:center; font-size:12px; color:var(--ink-2); line-height:1.25}
+.node b{display:block; font-size:15px; color:var(--ink)}
+
+.st{position:relative; z-index:1; width:100%; text-align:left; background:var(--surface); border-radius:20px; padding:18px; display:grid; gap:14px; box-shadow:0 0 0 1.5px transparent; transition:box-shadow .15s, transform .15s}
+.st:hover{transform:translateY(-2px)}
+.st.on{box-shadow:0 0 0 2px var(--blue)}
+.st[data-s="warn"],.st[data-s="stop"]{background:var(--crit-soft); box-shadow:0 0 0 2px var(--crit); animation:ring 1.4s ease-in-out infinite}
+.st[data-s="warn"].on,.st[data-s="stop"].on{outline:2px solid var(--blue); outline-offset:5px}
+@keyframes ring{
+  0%,100%{box-shadow:0 0 0 2px var(--crit), 0 0 0 7px color-mix(in srgb,var(--crit) 22%,transparent)}
+  50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--crit) 25%,transparent), 0 0 0 0 transparent}
+}
+.st-h{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.st-h b{font-size:16px; font-weight:700; flex:1; white-space:nowrap}
+.tag{font-size:11px; font-weight:700; color:var(--blue-ink); background:var(--blue-soft); padding:2px 7px; border-radius:6px}
+.rows{display:grid; gap:8px}
+.r{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:14px}
+.r span{color:var(--ink-3); white-space:nowrap}
+.r strong{font-size:16px; font-weight:600; white-space:nowrap}
+.r strong small{font-size:12px; font-weight:400; color:var(--ink-3); margin-left:2px}
+.r strong.out{color:var(--crit-ink); font-weight:700}
+
+/* bottom */
+.split{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start}
+.alerts{display:grid; gap:8px; margin:0; padding:0; list-style:none}
+.alerts li button{width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; text-align:left; padding:12px 14px; border-radius:16px; background:var(--crit-soft); box-shadow:inset 0 0 0 1.5px var(--crit)}
+.alerts li button[data-s="stop"]{background:var(--crit-soft)}
+.alerts .m{font-size:14px; font-weight:600}
+.alerts .m span{display:block; font-size:12px; font-weight:400; color:var(--ink-2)}
+.empty{font-size:14px; color:var(--ink-3)}
+.trend .head{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.trend .big{font-size:30px; font-weight:700; letter-spacing:-.02em}
+.trend .big small{font-size:16px; font-weight:500; color:var(--ink-3); margin-left:2px}
+.trend .big.out{color:var(--crit-ink)}
+.trend svg{display:block; width:100%; height:auto; margin-top:12px}
+
+/* system architecture */
+.a-legend{display:flex; gap:16px; font-size:13px; color:var(--ink-2)}
+.a-legend span{display:inline-flex; align-items:center; gap:6px}
+.a-legend i{width:14px; height:14px; border-radius:4px}
+.a-legend .k-hw{background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.a-legend .k-sw{background:var(--blue-soft); box-shadow:inset 0 0 0 1.5px var(--blue)}
+.a-count{margin-left:auto; font-size:13px; font-weight:500; color:var(--ink-3)}
+.a-wrap{display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:stretch}
+.a-lines{display:grid; gap:16px; min-width:0}
+.room{display:flex; flex-direction:column}
+.rack{flex:1; background:var(--floor); border-radius:20px; padding:16px; display:grid; gap:12px; align-content:start}
+.rack .hw{grid-row:auto}
+.spec{display:grid; gap:6px; margin:0; padding-top:12px; border-top:1px solid var(--line)}
+.spec div{display:flex; justify-content:space-between; gap:8px; font-size:13px}
+.spec dt{color:var(--ink-3)}
+.spec dd{margin:0; font-weight:600}
+.spec dd.tbd{color:var(--ink-3); font-weight:400}
+.sw.tbd{background:transparent; box-shadow:none; border:1.5px dashed var(--line); text-align:center}
+.sw.tbd span:last-child{color:var(--ink-3)}
+@media (max-width:1560px){ .a-wrap{grid-template-columns:1fr} }
+.a-floor{background:var(--floor); border-radius:20px; padding:20px; min-width:900px; display:grid; gap:24px 20px; align-items:start}
+.a-track{grid-row:1; align-self:center; height:2px; background:var(--line); margin:0 8%}
+.a-proc{grid-row:1; justify-self:center; align-self:center; z-index:1; padding:8px 14px; border-radius:12px; background:var(--surface); font-size:13px; font-weight:600; color:var(--ink-2); white-space:nowrap}
+.a-proc.has-hw{color:var(--ink); box-shadow:0 0 0 1.5px var(--ink-3)}
+.a-zone{grid-row:1; align-self:center; font-size:13px; color:var(--ink-3); text-align:center}
+.hw{grid-row:2; position:relative; background:var(--surface); border-radius:18px; padding:16px; display:grid; gap:12px; box-shadow:0 0 0 1.5px var(--ink-3)}
+.hw.attach::before{content:""; position:absolute; left:50%; top:-25px; height:24px; border-left:2px dashed var(--ink-3)}
+.hw-h{display:flex; align-items:center; gap:10px}
+.hw-h b{display:block; font-size:15px; font-weight:700}
+.hw-ico{width:36px; height:36px; flex:none; border-radius:10px; background:var(--chip); display:grid; place-items:center; color:var(--ink)}
+.sw{background:var(--blue-soft); border-radius:12px; padding:10px 12px; display:grid; gap:2px; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent)}
+.sw .k{font-size:11px; font-weight:700; color:var(--blue-ink)}
+.sw b{font-size:14px; font-weight:700; word-break:break-all}
+.sw span:last-child{font-size:12px; color:var(--ink-2)}
+.hw-btn{padding:9px 12px; border-radius:12px; background:var(--blue); color:#fff; font-size:14px; font-weight:700}
+.a-link{grid-row:2; align-self:center; position:relative; border-top:2px dashed var(--blue); margin:0 4px}
+.a-link::after{content:""; position:absolute; right:-4px; top:-7px; border:6px solid transparent; border-left:8px solid var(--blue); border-right:0}
+.a-link span{position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:12px; font-weight:600; color:var(--blue-ink); white-space:nowrap}
+
+.sw .role{font-size:12px; color:var(--ink-2)}
+.hw-btns{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.hw-btn.sec{background:var(--surface); color:var(--blue-ink); padding:7px 12px; font-size:13px}
+.set-wrap{overflow-x:auto; margin-top:8px}
+table.set{width:100%; border-collapse:collapse; font-size:12px}
+table.set th{text-align:left; font-weight:600; color:var(--ink-3); padding:4px 8px 4px 0}
+table.set td{padding:5px 8px 5px 0; border-top:1px solid color-mix(in srgb,var(--blue) 22%,transparent); white-space:nowrap; font-weight:500}
+
+/* 서연CNF: 세로 라인 */
+.sy-plant{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; align-items:stretch}
+.sy-zone{display:grid; grid-template-rows:auto 1fr; gap:10px}
+.zone-lbl{padding:0 4px; font-size:14px; font-weight:700; color:var(--ink-2); display:flex; align-items:center; gap:8px}
+.sy-pair{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+.v-line{display:flex; flex-direction:column}
+.v-floor{position:relative; flex:1; background:var(--floor); border-radius:20px; padding:20px 16px; display:grid; gap:22px; align-content:start}
+.v-floor::before{content:""; position:absolute; left:65px; top:36px; bottom:36px; width:2px; background:var(--line)}
+.v-step{position:relative; display:grid; grid-template-columns:100px minmax(0,1fr); gap:16px; align-items:start}
+.v-proc{position:relative; z-index:1; padding:8px 10px; border-radius:12px; background:var(--surface); font-size:13px; font-weight:600; color:var(--ink-2); text-align:center; text-wrap:balance}
+.v-proc.has-hw{color:var(--ink); box-shadow:0 0 0 1.5px var(--ink-3)}
+.v-hw{position:relative; display:grid; gap:10px}
+.v-hw::before{content:""; position:absolute; left:-16px; top:20px; width:16px; border-top:2px dashed var(--ink-3)}
+.v-hw .hw,.v-side .hw{grid-row:auto; padding:14px; gap:10px}
+.v-side{margin-top:12px}
+.ops{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); background:var(--surface); border-radius:24px; overflow:hidden}
+.ops > .card{border-radius:0}
+.ops > .card + .card{border-left:2px solid var(--line)}
+@media (max-width:760px){
+  .sy-plant,.sy-pair,.ops{grid-template-columns:1fr}
+  .ops > .card + .card{border-left:0; border-top:2px solid var(--line)}
+}
+
+.blank{min-height:420px; display:grid; place-items:center; text-align:center}
+.blank p{margin:0; color:var(--ink-3); font-size:14px}
+.foot{text-align:center; font-size:13px; color:var(--ink-3)}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .nav{position:static; display:flex; flex-wrap:wrap; align-items:center; padding:10px; gap:4px}
+  .brand{width:100%; padding:8px 10px}
+  .group{margin-top:0; padding:8px 10px; font-size:16px}
+  #nav-body{display:contents}
+  .nav-items{display:flex; gap:4px; flex-wrap:wrap}
+  .item{width:auto; padding:8px 12px; font-size:14px}
+  .item.head{display:none}
+  .item.child{padding-left:12px}
+  .split{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpis .kpi:first-child{grid-column:1/-1}
+  .top h1{font-size:22px}
+  .hero{padding:20px}
+  .hero-name{font-size:28px; gap:12px}
+  .hero-state{font-size:16px; padding:12px 16px}
+}
+@media (prefers-reduced-motion:reduce){ .flow,.dot,.st,.alarm{animation:none !important} .st,.bar i,.item{transition:none} }
+[hidden]{display:none !important}
+.entry{max-width:520px;margin:12vh auto;padding:32px}
+.entry h1{margin-top:0}
+.search-row{display:flex;gap:8px;margin-top:8px}
+.search-row input{min-width:0;flex:1;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--floor);color:var(--ink);font:inherit}
+.search-row button{background:var(--blue);color:white;border-radius:12px;padding:12px 20px}
+#search-message{min-height:24px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<section class="card entry" id="entry">
+  <h1>AX Project</h1>
+  <p class="sub">회사명을 입력해 모니터링 화면에 접속하세요.</p>
+  <form id="company-search">
+    <label for="company-name">회사명</label>
+    <div class="search-row"><input id="company-name" name="company" placeholder="회사명 일부 입력" autocomplete="off" required><button type="submit">검색</button></div>
+    <p id="search-message" role="status" aria-live="polite"></p>
+  </form>
+  <div id="company-results" aria-label="회사 검색 결과"></div>
+</section>
+<div class="app" id="dashboard" hidden>
+  <nav class="nav" aria-label="메뉴">
+    <button type="button" class="brand" id="home">AX Project<span>주간조</span></button>
+    <div id="nav-body"></div>
+  </nav>
+  <main class="page" id="page"></main>
+</div>
+
+<script>
+/* ───────────── 데이터 ─────────────
+   실제 연동 시 각 회사의 lines 값만 PLC · MES · 엣지 서버 데이터로 바꾸면 됩니다.
+   metric: 고정값 v(+지터 j) / 계산값 get(line) / 글자 text(line), 기준 범위 lo~hi        */
+
+const rnd = Math.random;
+
+// 회사별 데이터는 선택 후에만 로드합니다.
+const COMPANY_ROUTES = [
+  {id:'sw', name:'성우랜드', source:'companies/sw.js'},
+  {id:'sy', name:'서연CNF', source:'companies/sy.js'},
+  {id:'posco', name:'포스코', source:'companies/posco.js'},
+  {id:'hwaseung', name:'화승코퍼레이션', source:'companies/hwaseung.js'},
+];
+const COMPANIES = [];
+const loading = new Map();
+let scope = null;
+let adminMode = false;
+function registerCompany(c){
+  c.lines.forEach(l => c.procs.forEach(p => {
+    const s = l.st[p.id];
+    s.m.forEach(m => m.base = m.v);
+    const km = s.m[p.key], v0 = val(km,l), j = km.j || (km.hi - km.lo) * .02;
+    s.h = Array.from({length:HIST}, () => Math.min(km.max || Infinity, v0 + (rnd()-.5)*2*j));
+  }));
+  COMPANIES.push(c);
+}
+const embeddedCompanies = {
+"sw": () => {
+// 성우랜드: 플라스틱 용기 블로우 성형. 비전 검사는 블로우 공정에 포함.
+const SW = {
+  id:'sw', name:'성우랜드', link:'https://drive.google.com/drive/folders/1qy5ChqUk960hAD0ZCoWcVLU0nvSrP__c',
+  procs:[
+    {id:'inj',  name:'사출',   zone:'사출 · 프리폼', key:0},
+    {id:'blow', name:'블로우', zone:'블로우 · 비전', key:2, tag:'비전'},
+  ],
+  start:{zone:'원료', b:l => l.silo+'%', t:'사일로'},
+  end:  {zone:'포장', b:l => l.pallet,   t:'팔레트'},
+  // System Architecture: 라인별 하드웨어와 그 안에 설치되는 소프트웨어. at = 공정 id 또는 'side'(라인 옆)
+  arch:l => [
+    {kind:'vision', name:'AI 비전 인식기', id:`VIS-${l.id}`, at:'blow',
+      sw:[{name:'AI 소프트웨어', role:'용기 검사 · 합불 판정'}]},
+    {kind:'kiosk', name:'키오스크', id:`KSK-${l.id}`, at:'side', view:`sw-${l.id}`,
+      sw:[{name:'INTERXFRAMEWORK', role:`${l.name} 대시보드 노출`}]},
+  ],
+  archLink:'검사 결과',
+  // 서버실: 사양은 null → '입력 예정'으로 표시. 값을 넣으면 그대로 노출됩니다.
+  serverRoom:{name:'서버실', servers:[
+    {name:'서버', id:'SRV-01', specs:{CPU:null, GPU:null, '메모리':null, '스토리지':null, OS:null}, sw:[]},
+  ]},
+  lines:[
+    {id:'L1', name:'라인 1', product:'PET 500ml', target:28800, done:17936, defect:72, cav:8, silo:68, pallet:7, st:{
+      inj: {s:'run', m:[
+        {k:'사이클',u:'초',d:1,lo:11,hi:13,v:11.8,j:.15},
+        {k:'배럴 온도',u:'℃',d:0,lo:270,hi:290,v:281,j:1},
+        {k:'사출 압력',u:'bar',d:0,lo:780,hi:860,v:824,j:4}]},
+      blow:{s:'run', m:[
+        {k:'블로우 압력',u:'bar',d:1,lo:28,hi:38,v:32.4,j:.3},
+        {k:'금형 온도',u:'℃',d:1,lo:10,hi:15,v:12.1,j:.15},
+        {k:'비전 합격률',u:'%',d:1,lo:99,hi:100,v:99.6,j:.1,max:100}]}}},
+    {id:'L2', name:'라인 2', product:'PP 300ml', target:21600, done:12544, defect:176, cav:6, silo:54, pallet:4, st:{
+      inj: {s:'run', m:[
+        {k:'사이클',u:'초',d:1,lo:12,hi:14,v:13.1,j:.15},
+        {k:'배럴 온도',u:'℃',d:0,lo:220,hi:240,v:232,j:1},
+        {k:'사출 압력',u:'bar',d:0,lo:720,hi:800,v:760,j:4}]},
+      blow:{s:'warn', msg:'비전 합격률 기준 미달', m:[
+        {k:'블로우 압력',u:'bar',d:1,lo:28,hi:36,v:30.8,j:.3},
+        {k:'금형 온도',u:'℃',d:1,lo:10,hi:15,v:13.8,j:.15},
+        {k:'비전 합격률',u:'%',d:1,lo:99,hi:100,v:98.6,j:.1,max:100}]}}},
+  ],
+  kpis:l => {
+    const pct = l.done / l.target * 100, halt = worst(SW,l)==='stop';
+    return [
+      {lbl:'오늘 생산', val:fmt(l.done), u:'개', bar:pct, sub:`목표 ${fmt(l.target)}개 중 ${fmt(pct,1)}%`},
+      {lbl:'시간당 생산', val:halt ? 0 : fmt(l.cav*3600/l.st.inj.m[0].v), u:'개', sub:`${l.cav}캐비티 기준`},
+      {lbl:'불량률', val:fmt(l.defect/l.done*100,2), u:'%', sub:`불량 ${fmt(l.defect)}개`},
+    ];
+  },
+  produce:l => {
+    if (rnd() < .5) l.done += l.cav;
+    if (rnd() > l.st.blow.m[2].v / 100 * .985) l.defect += 1;
+  },
+};
+
+
+registerCompany(SW);
+
+},
+"sy": () => {
+// 서연CNF: 자동차 헤드레스트 우레탄 폼 발포. 라인 1·2 분리형, 라인 3 일체형.
+// 흐름: ① 발포 + 온도 체크 (RFID 1차 인식) → ② 최종 중량 체크 · 합불 판정 (RFID 2차 인식)
+// 중량은 발포 후 측정 → 메모리 저장 → 엣지 서버가 주기적으로 수집
+const EDGE_PERIOD = 30;
+const cartId = n => 'C-' + String(n).padStart(2,'0');
+function syLine(id, type, product, target, done, reject, w, temp, opt = {}){
+  return {id, name:`라인 ${id.slice(1)}`, type, product, target, done, reject,
+    cart: opt.cart || 1, carts: opt.carts || 24, lag: 4, box: opt.box || 6, pending: 0, edgeAgo: opt.edgeAgo || 9, last:'ok', match:100,
+    st:{
+      foam:{s:opt.foamS || 'run', msg:opt.foamMsg, m:[
+        {k:'RFID 대차', text:l => cartId(l.cart)},
+        {k:'온도',u:'℃',d:1,lo:temp[0],hi:temp[1],v:temp[2],j:.2},
+        {k:'오늘 발포',u:'건',get:l => l.done + l.reject + l.lag}]},
+      weight:{s:opt.wS || 'run', msg:opt.wMsg, m:[
+        {k:'RFID 대차', text:l => cartId(((l.cart - 1 - l.lag) % l.carts + l.carts) % l.carts + 1)},
+        {k:'최종 중량',u:'g',d:1,lo:w[0],hi:w[1],v:w[2],j:w[3] || 1.5},
+        {k:'판정', text:l => l.last==='ok' ? '승인' : '반려', bad:l => l.last!=='ok'},
+        {k:'엣지 수집', text:l => `${l.edgeAgo}초 전`}]},
+    }};
+}
+const SY = {
+  id:'sy', name:'서연CNF', link:'https://drive.google.com/drive/folders/1Kap4wL4tCtFRlgsAFVNrAG871R0Jpnp2',
+  procs:[
+    {id:'foam',   name:'발포',      zone:'발포 · 온도 체크',      key:1, tag:'RFID 1차'},
+    {id:'weight', name:'중량 체크', zone:'최종 중량 · 합불 판정', key:1, tag:'RFID 2차'},
+  ],
+  start:{zone:'대차 투입', b:l => l.carts, t:'대차'},
+  end:  {zone:'적재',      b:l => l.box,   t:'박스'},
+  lines:[
+    syLine('L1','분리형','FR 헤드레스트', 1800, 1032,  9, [302,318,310.4], [50,60,55.2], {cart:14, box:7}),
+    syLine('L2','분리형','RR 헤드레스트', 1800,  986, 31, [272,288,287.0,1.8], [50,60,54.6], {cart:5, box:5, wS:'warn', wMsg:'최종 중량 상한 근접 · 반려 증가'}),
+    syLine('L3','일체형','헤드레스트',    1200,  702,  6, [508,532,519.6,2.5], [52,62,57.1], {cart:19, carts:20, box:4}),
+  ],
+  kpis:l => {
+    const pct = l.done / l.target * 100, total = l.done + l.reject;
+    return [
+      {lbl:'오늘 생산 (승인)', val:fmt(l.done), u:'개', bar:pct, sub:`목표 ${fmt(l.target)}개 중 ${fmt(pct,1)}%`},
+      {lbl:'반려율', val:fmt(l.reject/Math.max(1,total)*100,2), u:'%', sub:`반려 ${fmt(l.reject)}개`},
+      {lbl:'RFID 매칭률', val:fmt(l.match,1), u:'%', sub:'발포 1차 · 중량 2차 대차 일치'},
+    ];
+  },
+  produce:l => {
+    l.edgeAgo += 3;
+    if (l.edgeAgo >= EDGE_PERIOD){ l.edgeAgo = 0; l.pending = 0; }
+    if (rnd() < .6){
+      const wm = l.st.weight.m[1], ok = wm.v >= wm.lo && wm.v <= wm.hi;
+      ok ? l.done++ : l.reject++;
+      l.last = ok ? 'ok' : 'ng';
+      l.pending++;
+      l.cart = l.cart % l.carts + 1;
+    }
+  },
+  // System Architecture: 왼쪽 일체형(라인 3), 오른쪽 분리형 2열(라인 1·2), 아래 관제실 + 서버실
+  archLayout:'sy',
+  arch:l => [
+    {kind:'rfid',  name:'RFID 리더기', id:`RF1-${l.id}`,  at:'foam',   note:'1차 인식', sw:[]},
+    {kind:'rfid',  name:'RFID 리더기', id:`RF2-${l.id}`,  at:'weight', note:'2차 인식', sw:[]},
+    {kind:'kiosk', name:'모니터',      id:`MON-${l.id}`,  at:'side',   view:`sy-${l.id}`, sw:[{name:'대시보드', role:'온도 · 중량 체크 화면'}]},
+  ],
+  control:{name:'관제실', hw:{name:'관제 PC', id:'CTL-01'}},
+  serverRoom:{name:'서버실', servers:[
+    {name:'서버', id:'SRV-01', specs:{CPU:null, GPU:null, '메모리':null, '스토리지':null, OS:null}, sw:[]},
+  ]},
+};
+
+
+registerCompany(SY);
+
+},
+"posco": () => {
+// 포스코 전용 설정. 실제 공정·라인 및 데이터 연동 정보는 이 파일에 추가합니다.
+registerCompany({
+  id:'posco',
+  name:'포스코',
+  link:null,
+  procs:[],
+  lines:[],
+});
+
+},
+"hwaseung": () => {
+// 화승코퍼레이션 전용 설정. 실제 공정·라인 및 데이터 연동 정보는 이 파일에 추가합니다.
+registerCompany({
+  id:'hwaseung',
+  name:'화승코퍼레이션',
+  link:null,
+  procs:[],
+  lines:[],
+});
+
+}
+};
+function loadCompany(route){
+  if (!loading.has(route.id)) loading.set(route.id, Promise.resolve().then(() => {
+    embeddedCompanies[route.id]();
+    if (!COMPANIES.some(c => c.id === route.id)) throw new Error('등록 실패');
+  }).catch(error => { loading.delete(route.id); throw error; }));
+  return loading.get(route.id);
+}
+const visibleCompanies = () => COMPANIES.filter(c => adminMode || c.id === scope);
+
+
+/* ───────────── 공통 ───────────── */
+const S_LABEL = {run:'정상', warn:'확인 필요', stop:'정지'};
+const HIST = 30;
+const fmt = (v,d=0) => Number(v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const val = (m,l) => m.get ? m.get(l) : m.v;
+const isOut = (m,l) => m.bad ? m.bad(l) : m.lo !== undefined && (val(m,l) < m.lo || val(m,l) > m.hi);
+const show = (m,l) => m.text ? m.text(l) : `${fmt(val(m,l), m.d || 0)}${m.u ? `<small>${m.u}</small>` : ''}`;
+const worst = (c,l) => c.procs.some(p => l.st[p.id].s==='stop') ? 'stop' : c.procs.some(p => l.st[p.id].s==='warn') ? 'warn' : 'run';
+
+// URL: ?company=sw#sw-L1 / ?company=sy#sy-arch
+let view = '';
+const selProc = {};
+
+function resolve(v){
+  const [cid, lid] = (v || '').split('-');
+  const c = visibleCompanies().find(x => x.id===cid); if (!c) return null;
+  if (!c.lines.length && lid === 'overview') return {c, pending:true};
+  if (lid === 'arch') return {c, arch:true};
+  const l = c.lines.find(x => x.id===lid);
+  return l ? {c, l} : null;
+}
+
+/* ───────────── 내비게이션 ───────────── */
+const ICON = {
+  dash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="3"/><path d="M5.5 12V9.5M9 12V6M12.5 12V8"/></svg>',
+  arch:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1.5"/><rect x="6.25" y="10.5" width="5.5" height="5.5" rx="1.5"/><path d="M4.75 7.5v1.5h8.5V7.5M9 9v1.5"/></svg>',
+};
+const typeTag = l => l.type ? `<span class="type" data-t="${l.type}">${l.type}</span>` : '';
+const navBtn = (v, inner, cls='') =>
+  `<button class="item ${cls}" data-view="${v}" data-key="nav-${v}" ${view===v?'aria-current="page"':''}>${inner}</button>`;
+
+function renderNav(){
+  document.getElementById('nav-body').innerHTML = visibleCompanies().map(c => {
+    if (!c.lines.length) return `<div class="group">${c.name}</div><div class="nav-items">${navBtn(`${c.id}-overview`, '<span class="grow">연동 준비</span>')}</div>`;
+    const onLine = c.lines.some(l => view===`${c.id}-${l.id}`);
+    return `<a class="group" href="${c.link}" target="_blank" rel="noopener">${c.name}<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6.5V9M11.5 2.5L3 11"/></svg></a>
+      <div class="nav-items">
+        <div class="item head${onLine?' has-on':''}"><span class="ico">${ICON.dash}</span><span class="grow">Dashboard</span></div>
+        ${c.lines.map(l => navBtn(`${c.id}-${l.id}`, `<span class="grow">${l.name}${l.type?`<span class="ntype">${l.type}</span>`:''}</span><i class="dot" data-s="${worst(c,l)}"></i>`, worst(c,l)==='run' ? 'child' : 'child alert')).join('')}
+        ${navBtn(`${c.id}-arch`, `<span class="ico">${ICON.arch}</span><span class="grow">System Architecture</span>`)}
+      </div>`;
+  }).join('');
+}
+
+/* ───────────── 라인 화면 ───────────── */
+function station(c,l,p){
+  const s = l.st[p.id], on = selProc[view]===p.id;
+  return `<button class="st${on?' on':''}" data-s="${s.s}" data-proc="${p.id}" data-key="${view}-${p.id}" aria-pressed="${on}">
+    <span class="st-h"><b>${p.name}</b>${p.tag?`<span class="tag">${p.tag}</span>`:''}<span class="pill" data-s="${s.s}">${S_LABEL[s.s]}</span></span>
+    <span class="rows">${s.m.map(m => `<span class="r"><span>${m.k}</span><strong class="${isOut(m,l)?'out':''}">${show(m,l)}</strong></span>`).join('')}</span>
+  </button>`;
+}
+
+function trend(c,l){
+  const p = c.procs.find(x => x.id===selProc[view]), s = l.st[p.id], m = s.m[p.key];
+  const W=360, H=130, L=40, T=8, B=8, w=W-L-2, h=H-T-B;
+  const span = m.hi - m.lo;
+  let lo = Math.min(m.lo - span*.3, ...s.h), hi = Math.max(m.hi + span*.3, ...s.h);
+  if (m.max || m.hi === 100) hi = Math.min(hi, 100 + span*.05);
+  const x = i => L + i*w/(HIST-1), y = v => T + (1-(v-lo)/(hi-lo))*h;
+  const out = isOut(m,l), color = out ? 'var(--crit)' : 'var(--blue)';
+  const pts = s.h.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const yb = Math.min(H-B, y(m.lo)), yt = Math.max(T, y(m.hi));
+  const tick = v => `<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${fmt(v,m.d||0)}</text>`;
+  return `<section class="card trend">
+    <div class="head"><h2 style="margin:0">${p.name} · ${m.k}</h2><span class="sub">최근 90초</span></div>
+    <div class="big${out?' out':''}" style="margin-top:8px">${show(m,l)}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.k} 추이, 기준 ${m.lo}–${m.hi}${m.u||''}">
+      <rect x="${L}" y="${yt}" width="${w}" height="${Math.max(0,yb-yt)}" fill="var(--ok)" fill-opacity=".08" rx="4"/>
+      ${tick(m.hi)}${tick(m.lo)}
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${x(HIST-1)}" cy="${y(s.h[HIST-1])}" r="4.5" fill="${color}" stroke="var(--surface)" stroke-width="2"/>
+    </svg>
+    <div class="sub" style="margin-top:6px">초록 영역이 기준 범위예요 · 공정 카드를 누르면 바뀌어요</div>
+  </section>`;
+}
+
+function linePage(c,l){
+  if (!selProc[view]){
+    const bad = c.procs.find(p => l.st[p.id].s !== 'run');
+    selProc[view] = (bad || c.procs[c.procs.length-1]).id;
+  }
+  const bad = c.procs.filter(p => l.st[p.id].s !== 'run');
+  const n = c.procs.length;
+  const cols = `grid-template-columns:76px repeat(${n},minmax(0,1fr)) 76px`;
+  return `
+    <header class="card hero">
+      <div>
+        <h1 class="hero-name"><span class="co">${c.name}</span><span class="sep" aria-hidden="true"></span><span>${l.name}</span></h1>
+        <div class="hero-meta">${typeTag(l)}<span class="prod">${l.product}</span><i class="sep"></i><span data-clock></span></div>
+      </div>
+      <div class="hero-state" data-s="${worst(c,l)}"><i class="dot" data-s="${worst(c,l)}"></i>${bad.length ? `${bad[0].name} 공정 확인 필요` : '정상 가동 중'}</div>
+    </header>
+
+    ${bad.length ? `<section class="alarm" role="alert"><i class="dot" data-s="warn"></i>
+      <div class="txt"><b>확인이 필요해요</b><span>${bad.map(p => `${p.name} · ${l.st[p.id].msg}`).join(' / ')}</span></div>
+      <button data-proc="${bad[0].id}" data-key="b-${view}">공정 보기</button></section>` : ''}
+
+    <section class="card kpis" aria-label="오늘 요약">
+      ${c.kpis(l).map(k => `<div class="kpi"><span class="lbl">${k.lbl}</span><span class="val">${k.val}<small>${k.u}</small></span>
+        ${k.bar !== undefined ? `<div class="bar"><i style="width:${Math.min(100,k.bar)}%"></i></div>` : ''}<span class="sub">${k.sub}</span></div>`).join('')}
+    </section>
+
+    <section class="card">
+      <h2>공정 배치 ${typeTag(l)}</h2>
+      <div class="floor-scroll">
+        <div class="floor${worst(c,l)==='stop'?' halt':''}" style="min-width:${n > 2 ? 1040 : 760}px">
+          <div class="zones" style="${cols}"><span>${c.start.zone}</span>${c.procs.map(p => `<span>${p.zone}</span>`).join('')}<span>${c.end.zone}</span></div>
+          <div class="lane" style="${cols}">
+            <div class="track"><i class="flow"></i><i class="flow" style="animation-delay:-1.5s"></i><i class="flow" style="animation-delay:-3s"></i></div>
+            <div class="node"><span><b>${c.start.b(l)}</b>${c.start.t}</span></div>
+            ${c.procs.map(p => station(c,l,p)).join('')}
+            <div class="node"><span><b>${c.end.b(l)}</b>${c.end.t}</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="split">
+      ${trend(c,l)}
+      <section class="card">
+        <h2>확인이 필요해요</h2>
+        <ul class="alerts">${bad.length ? bad.map(p => { const s = l.st[p.id]; return `<li><button data-proc="${p.id}" data-s="${s.s}" data-key="a-${view}-${p.id}">
+          <i class="dot" data-s="${s.s}"></i><span class="m">${s.msg}<span>${p.name} 공정</span></span><span class="pill" data-s="${s.s}">${S_LABEL[s.s]}</span></button></li>`; }).join('')
+          : '<li class="empty">지금은 확인할 항목이 없어요</li>'}</ul>
+      </section>
+    </div>
+    <p class="foot">예시 데이터 · 3초마다 갱신</p>`;
+}
+
+const HW_ICON = {
+  rfid:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 10.5a2.2 2.2 0 0 1 0 3M11 9a4.6 4.6 0 0 1 0 6M15 12h3"/></svg>',
+  desk:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="11" height="8" rx="1.5"/><rect x="10.5" y="8" width="11" height="8" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>',
+  vision:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h3.2l1.8-2.5h7l1.8 2.5h3.2v11h-17z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+  server:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.5"/><rect x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/></svg>',
+  kiosk:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="12" rx="2"/><path d="M12 15v5M8 20.5h8"/></svg>',
+};
+
+const swChip = s => `<div class="sw"><span class="k">소프트웨어</span><b>${s.name}</b><span class="role">${s.role}</span>${s.extra || ''}</div>`;
+const hwCard = h => `<div class="hw">
+  <div class="hw-h"><span class="hw-ico">${HW_ICON[h.kind]}</span><div><b>${h.name}</b><span class="sub">${h.note ? h.note + ' · ' : ''}${h.id}</span></div></div>
+  ${h.sw.map(swChip).join('')}
+  ${h.view ? `<button class="hw-btn" data-view="${h.view}">대시보드 보기</button>` : ''}
+</div>`;
+
+function serverCard(room){
+  return `<section class="card room">
+    <h2>${room.name}</h2>
+    <div class="rack">${room.servers.map(s => `<div class="hw">
+      <div class="hw-h"><span class="hw-ico">${HW_ICON.server}</span><div><b>${s.name}</b><span class="sub">${s.id}</span></div></div>
+      <dl class="spec">${Object.entries(s.specs).map(([k,v]) => `<div><dt>${k}</dt><dd class="${v?'':'tbd'}">${v || '입력 예정'}</dd></div>`).join('')}</dl>
+      ${s.sw.length ? s.sw.map(swChip).join('') : '<div class="sw tbd"><span>소프트웨어 입력 예정</span></div>'}
+    </div>`).join('')}</div>
+  </section>`;
+}
+
+// 관제실: 3개 라인 대시보드 조회 + 온도 · 제품 종류 · 중량 기준 설정(현재 기준값을 미리보기로 표시)
+function controlCard(c){
+  const ct = c.control;
+  const btns = `<div class="hw-btns">${c.lines.map(l => `<button class="hw-btn sec" data-view="${c.id}-${l.id}">${l.name}</button>`).join('')}</div>`;
+  const table = `<div class="set-wrap"><table class="set"><thead><tr><th>라인</th><th>종류</th><th>온도</th><th>중량</th></tr></thead><tbody>${c.lines.map(l => {
+    const t = l.st.foam.m[1], w = l.st.weight.m[1];
+    return `<tr><td>${l.name}</td><td>${l.type}</td><td>${t.lo}–${t.hi}℃</td><td>${w.lo}–${w.hi}g</td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<section class="card room">
+    <h2>${ct.name}</h2>
+    <div class="rack">${hwCard({kind:'desk', name:ct.hw.name, id:ct.hw.id, sw:[
+      {name:'통합 대시보드', role:`${c.lines.map(l => l.name.replace('라인 ','')).join(' · ')} 라인 대시보드 조회`, extra:btns},
+      {name:'설정 소프트웨어', role:'온도 · 제품 종류 · 중량 기준 설정', extra:table}]})}</div>
+  </section>`;
+}
+
+// 서연CNF: 왼쪽 분리형 2열 · 오른쪽 일체형, 라인은 위→아래로 흐름
+function syArch(c, head){
+  const lineCard = l => {
+    const hws = c.arch(l), swCount = hws.reduce((a,h) => a + h.sw.length, 0);
+    const node = z => `<div class="v-step"><div class="v-proc">${z}</div></div>`;
+    return `<section class="card v-line">
+      <h2>${l.name} <span class="sub">${l.product}</span><span class="a-count">하드웨어 ${hws.length} · 소프트웨어 ${swCount}</span></h2>
+      <div class="v-floor">
+        ${node(c.start.zone)}
+        ${c.procs.map(p => `<div class="v-step"><div class="v-proc has-hw">${p.zone}</div><div class="v-hw">${hws.filter(h => h.at===p.id).map(hwCard).join('')}</div></div>`).join('')}
+        ${node(c.end.zone)}
+      </div>
+      ${hws.filter(h => h.at==='side').map(h => `<div class="v-side">${hwCard(h)}</div>`).join('')}
+    </section>`;
+  };
+  const byType = t => c.lines.filter(l => l.type===t);
+  return head + `
+    <div class="sy-plant">
+      <div class="sy-zone"><div class="zone-lbl"><span class="type" data-t="분리형">분리형</span>${byType('분리형').map(l => l.name).join(' · ')}</div><div class="sy-pair">${byType('분리형').map(lineCard).join('')}</div></div>
+      <div class="sy-zone"><div class="zone-lbl"><span class="type" data-t="일체형">일체형</span>${byType('일체형').map(l => l.name).join(' · ')}</div>${byType('일체형').map(lineCard).join('')}</div>
+    </div>
+    <div class="ops">${controlCard(c)}${serverCard(c.serverRoom)}</div>`;
+}
+
+function archPage(c){
+  const head = `<header class="card hero"><h1 class="hero-name"><span class="co">${c.name}</span><span class="sep" aria-hidden="true"></span><span>System Architecture</span></h1>
+    ${c.arch ? '<div class="a-legend"><span><i class="k-hw"></i>하드웨어</span><span><i class="k-sw"></i>소프트웨어</span></div>' : ''}</header>`;
+  if (!c.arch) return head + '<section class="card blank"><p>아직 내용이 없어요</p></section>';
+  if (c.archLayout === 'sy') return syArch(c, head);
+
+  const nodes = [{zone:c.start.zone}, ...c.procs.map(p => ({zone:p.zone, id:p.id})), {zone:c.end.zone}];
+  const side = nodes.length + 1;
+  const cols = `grid-template-columns:repeat(${nodes.length},minmax(0,1fr)) minmax(0,1.4fr)`;
+  const colOf = h => h.at === 'side' ? side : nodes.findIndex(n => n.id === h.at) + 1;
+
+  const server = c.serverRoom ? serverCard(c.serverRoom) : '';
+
+  return head + '<div class="a-wrap"><div class="a-lines">' + c.lines.map(l => {
+    const hws = c.arch(l);
+    const attached = hws.filter(h => h.at !== 'side'), sideHw = hws.find(h => h.at === 'side');
+    const swCount = hws.reduce((a,h) => a + h.sw.length, 0);
+    const link = attached.length && sideHw && colOf(attached[attached.length-1]) + 1 < side
+      ? `<div class="a-link" style="grid-column:${colOf(attached[attached.length-1]) + 1} / ${side}"><span>${c.archLink}</span></div>` : '';
+    return `<section class="card">
+      <h2>${l.name} <span class="sub">${l.product}</span><span class="a-count">하드웨어 ${hws.length} · 소프트웨어 ${swCount}</span></h2>
+      <div class="floor-scroll">
+        <div class="a-floor" style="${cols}">
+          <div class="a-track" style="grid-column:1 / span ${nodes.length}"></div>
+          ${nodes.map((n,i) => `<div class="a-proc${hws.some(h => h.at===n.id)?' has-hw':''}" style="grid-column:${i+1}">${n.zone}</div>`).join('')}
+          <div class="a-zone" style="grid-column:${side}">라인 옆 · 작업자용</div>
+          ${hws.map(h => `<div class="hw${h.at!=='side'?' attach':''}" style="grid-column:${colOf(h)}">
+            <div class="hw-h"><span class="hw-ico">${HW_ICON[h.kind]}</span><div><b>${h.name}</b><span class="sub">${h.id}</span></div></div>
+            ${h.sw.map(s => `<div class="sw"><span class="k">소프트웨어</span><b>${s.name}</b><span>${s.role}</span></div>`).join('')}
+            ${h.view ? `<button class="hw-btn" data-view="${h.view}">대시보드 보기</button>` : ''}
+          </div>`).join('')}
+          ${link}
+        </div>
+      </div>
+    </section>`;
+  }).join('') + `</div>${server}</div>`;
+}
+
+function render(){
+  const key = document.activeElement?.dataset?.key;
+  renderNav();
+  const r = resolve(view);
+  if (!r) return;
+  document.getElementById('page').innerHTML = r.pending ? `<section class="card"><h1>${r.c.name}</h1><p>데이터 연동 준비 중입니다.</p><p class="sub">공정 및 라인 정보가 등록되면 모니터링 화면이 표시됩니다.</p></section>` : r.arch ? archPage(r.c) : linePage(r.c, r.l);
+  clock();
+  if (key) document.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true});
+}
+
+function tick(){
+  visibleCompanies().forEach(c => c.lines.forEach(l => {
+    c.procs.forEach(p => {
+      const s = l.st[p.id];
+      if (s.s === 'stop') return;
+      s.m.forEach(m => {
+        if (m.get || m.text || !m.j) return;
+        let v = m.v + (rnd()-.5)*2*m.j;
+        v += (m.base - v)*.3;
+        m.v = m.max ? Math.min(m.max, v) : v;
+      });
+    });
+    if (worst(c,l) !== 'stop') c.produce(l);
+    c.procs.forEach(p => { const s = l.st[p.id]; s.h.push(val(s.m[p.key], l)); s.h.shift(); });
+  }));
+  if (resolve(view) && !resolve(view).arch) render();
+}
+
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-view]');
+  if (nav){
+    if (!resolve(nav.dataset.view)) return;
+    view = nav.dataset.view;
+    updateCompanyAddress('?company='+ (adminMode ? 'admin' : scope) +'#'+view);
+    render(); window.scrollTo({top:0});
+    return;
+  }
+  const st = e.target.closest('[data-proc]');
+  if (st && resolve(view) && !resolve(view).arch){ selProc[view] = st.dataset.proc; render(); }
+});
+
+function clock(){
+  const el = document.querySelector('[data-clock]');
+  if (el) el.textContent = new Date().toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function updateCompanyAddress(address){
+  // Embedded previews may deny History API access. Rendering must still succeed.
+  try { history.replaceState(null, '', address); } catch(error){}
+}
+async function enterCompany(query, initialView = ''){
+  const normalized = query.trim().normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'');
+  const isAdmin = normalized === 'admin';
+  const routes = isAdmin ? COMPANY_ROUTES : COMPANY_ROUTES.filter(c => [c.name, c.id].some(v => v.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'') === normalized));
+  const message = document.getElementById('search-message');
+  if (!routes.length){ message.textContent = '일치하는 회사가 없습니다. 회사명을 정확히 입력해주세요.'; return; }
+  const submit = document.querySelector('#company-search button');
+  submit.disabled = true;
+  message.textContent = '불러오는 중…';
+  try {
+    await Promise.all(routes.map(loadCompany));
+    adminMode = isAdmin;
+    scope = isAdmin ? null : routes[0].id;
+    view = resolve(initialView) ? initialView : routes[0].id + '-' + (COMPANIES.find(c => c.id === routes[0].id).lines[0]?.id || 'overview');
+    document.getElementById('entry').hidden = true;
+    document.getElementById('dashboard').hidden = false;
+    updateCompanyAddress('?company=' + (isAdmin ? 'admin' : scope) + '#' + view);
+    render();
+  } catch(error){ message.textContent = '회사 화면을 불러오지 못했습니다. 다시 시도해주세요.'; }
+  finally { submit.disabled = false; }
+}
+document.getElementById('company-search').addEventListener('submit', e => {
+  e.preventDefault();
+  searchCompanies(document.getElementById('company-name').value);
+});
+function searchCompanies(query){
+  const normalized = query.trim().normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'');
+  const results = document.getElementById('company-results');
+  results.innerHTML = '';
+  if (normalized === 'admin') return enterCompany('admin');
+  if (!normalized){
+    document.getElementById('search-message').textContent = '검색할 회사명을 입력해주세요.';
+    return;
+  }
+  const matches = COMPANY_ROUTES.filter(c => c.name.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'').includes(normalized));
+  document.getElementById('search-message').textContent = matches.length ? `${matches.length}개 회사가 검색되었습니다. 회사를 선택해주세요.` : '검색 결과가 없습니다.';
+  results.innerHTML = matches.map(c => `<button type="button" class="item" data-company="${c.id}">${c.name}</button>`).join('');
+}
+document.getElementById('company-results').addEventListener('click', e => {
+  const company = e.target.closest('[data-company]');
+  if (company) enterCompany(company.dataset.company);
+});
+document.getElementById('home').addEventListener('click', () => {
+  scope = null; adminMode = false; view = '';
+  document.getElementById('nav-body').innerHTML = '';
+  document.getElementById('page').innerHTML = '';
+  document.getElementById('dashboard').hidden = true;
+  document.getElementById('entry').hidden = false;
+  document.getElementById('company-search').reset();
+  document.getElementById('search-message').textContent = '';
+  document.getElementById('company-results').innerHTML = '';
+  updateCompanyAddress(location.pathname);
+  document.getElementById('company-name').focus();
+  window.scrollTo({top:0});
+});
+function openCompanyFromAddress(){
+  const query = new URLSearchParams(location.search);
+  const hash = location.hash.slice(1);
+  const hashQuery = new URLSearchParams(hash);
+  const requestedView = hashQuery.has('company') ? hashQuery.get('view') || '' : hash;
+  const requestedCompany = query.get('company') || hashQuery.get('company') || requestedView.split('-')[0];
+  if (requestedCompany) return enterCompany(requestedCompany, requestedView);
+}
+window.addEventListener('hashchange', openCompanyFromAddress);
+window.addEventListener('popstate', openCompanyFromAddress);
+const initialCompanyLoad = openCompanyFromAddress();
+setInterval(clock, 10000);
+setInterval(tick, 3000);
+</script>
+</body>
+</html>
