@@ -21,7 +21,13 @@ var NAV_SHEET = '네비게이션';
 var NAV_HEADER_ROW = 1;           // 헤더가 있는 행
 var NAV_START_ROW = 2;            // 메뉴 데이터가 시작하는 행
 var NAV_HEADERS = { category: '분류', title: '제목', url: 'URL', desc: '설명' };
-var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
+// Manual & Guide 페이지가 쓰는 시트. 헤더 이름으로 열을 찾으므로 열 순서는 바꿔도 됩니다.
+var MANUAL_SHEET = '매뉴얼';
+var MANUAL_HEADERS = { title: 'title', url: 'url', cardType: 'cardType', cardColor: 'cardColor', id: 'id', createdAt: 'createdAt', updatedAt: 'updatedAt' };
+var MANUAL_TYPES = ['폴더', '문서', '데이터베이스', '대시보드', '네트워크', '카메라', 'AI 노드', '3D 큐브', '서버'];   // cardType 허용 값 (빈 값 = 자동)
+var MANUAL_COLORS = ['Blue', 'Navy', 'Cyan', 'Purple', 'Teal', 'Green', 'Slate'];                              // cardColor 허용 값 (빈 값 = 자동)
+
+var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, MANUAL_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
 var ADMIN_KEYWORD = 'admin';      // 이 단어로 검색하면 모든 회사가 나옵니다 (대소문자 · 공백 무시)
 var SEARCH_SCAN_ROWS = 30;        // 검색 목록을 만들 때 위에서부터 읽는 행 수 ('■ 기본 정보'가 이 안에 있어야 함)
 var SEARCH_CACHE_SECONDS = 120;   // 검색 목록 캐시 시간(초). 회사명을 바꾸면 최대 이 시간 뒤에 반영
@@ -59,6 +65,7 @@ var PAGES = {
   'manufacturing-process': { file: 'ManufacturingProcess', title: 'INTERX 제조 프로세스 · 솔루션 적용 가이드' },
   'interx-ds': { file: 'InterxDs', title: 'INTERX 화면설계서 가이드 제작' },
   'team-howwork': { file: 'AX_Project_team_howwork', title: 'AX Project 교육 영상' },
+  'manual-guide': { file: 'ManualGuide', title: 'INTERX Manual & Guide' },
 };
 
 // ───────── 웹앱 진입점 ─────────
@@ -83,6 +90,145 @@ function getPage(key) {
 function pageHtml(key) {
   return HtmlService.createHtmlOutputFromFile(PAGES[key].file).getContent();
 }
+
+// ───────── Manual & Guide (매뉴얼 시트) ─────────
+// 매뉴얼 시트: title | url | cardType | cardColor | id | createdAt | updatedAt  (1행 = 헤더)
+// 시트에서 직접 고친 내용도 다음 조회 때 그대로 반영됩니다. id · createdAt · updatedAt 은 앱이 채우며, 시트에서 직접 추가한 행은 조회할 때 채워 줍니다.
+function manualList() {
+  return manualLocked_(function () {
+    var m = manualOpen_();
+    var now = manualNow_();
+    var items = [];
+    m.rows.forEach(function (r) {
+      if (!r.title && !r.url) return;
+      if (!r.id) {   // 시트에 직접 적은 행: 식별자와 등록 일시를 채웁니다
+        r.id = manualNewId_();
+        if (!r.createdAt) r.createdAt = now;
+        manualWrite_(m, r.row, { id: r.id, createdAt: r.createdAt });
+      }
+      items.push(manualItem_(r));
+    });
+    return { items: items };
+  });
+}
+
+// p: { id?(수정일 때), title, url, cardType?, cardColor? } → 저장된 항목
+function manualSave(p) {
+  p = p || {};
+  var title = String(p.title || '').trim();
+  var url = String(p.url || '').trim();
+  if (!title) throw new Error('가이드 제목을 입력해 주세요.');
+  if (title.length > 120) throw new Error('제목은 120자 이내로 입력해 주세요.');
+  if (!manualUrlOk_(url)) throw new Error('Google Drive 링크(https://…google.com)만 등록할 수 있습니다.');
+  var cardType = MANUAL_TYPES.indexOf(p.cardType) > -1 ? p.cardType : '';
+  var cardColor = MANUAL_COLORS.indexOf(p.cardColor) > -1 ? p.cardColor : '';
+
+  return manualLocked_(function () {
+    var m = manualOpen_();
+    var now = manualNow_();
+    var found = null;
+    if (p.id) {
+      found = m.rows.filter(function (r) { return r.id === p.id; })[0];
+      if (!found) throw new Error('가이드를 찾을 수 없습니다. 다른 곳에서 삭제됐을 수 있어요. 새로고침해 주세요.');
+      manualWrite_(m, found.row, { title: title, url: url, cardType: cardType, cardColor: cardColor, updatedAt: now });
+      return manualItem_({ row: found.row, id: found.id, title: title, url: url, cardType: cardType, cardColor: cardColor, createdAt: found.createdAt || now, updatedAt: now });
+    }
+    var row = 2;
+    m.rows.forEach(function (r) { if (r.title || r.url) row = r.row + 1; });   // 마지막으로 내용이 있는 행 다음 칸
+    var rec = { title: title, url: url, cardType: cardType, cardColor: cardColor, id: manualNewId_(), createdAt: now, updatedAt: now };
+    manualWrite_(m, row, rec);
+    manualKeepDropdowns_(m, row);
+    rec.row = row;
+    return manualItem_(rec);
+  });
+}
+
+// p: { id } → { id }. 해당 행만 삭제합니다 (Drive 원본 문서는 건드리지 않음)
+function manualDelete(p) {
+  var id = String((p && p.id) || '');
+  if (!id) throw new Error('삭제할 가이드를 지정해 주세요.');
+  return manualLocked_(function () {
+    var m = manualOpen_();
+    var found = m.rows.filter(function (r) { return r.id === id; })[0];
+    if (!found) throw new Error('가이드를 찾을 수 없습니다. 이미 삭제됐을 수 있어요.');
+    m.sh.deleteRow(found.row);
+    return { id: id };
+  });
+}
+
+function manualLocked_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+// 시트와 열 위치, 데이터 행을 읽습니다. 시트가 없으면 헤더와 함께 새로 만듭니다.
+function manualOpen_() {
+  var ss = openSpreadsheet();
+  var sh = ss.getSheetByName(MANUAL_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(MANUAL_SHEET);
+    var names = Object.keys(MANUAL_HEADERS).map(function (k) { return MANUAL_HEADERS[k]; });
+    sh.getRange(1, 1, 1, names.length).setValues([names]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 3, 200, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MANUAL_TYPES, true).build());
+    sh.getRange(2, 4, 200, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MANUAL_COLORS, true).build());
+  }
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var labels = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(normalize);
+  var col = {};
+  Object.keys(MANUAL_HEADERS).forEach(function (k) { col[k] = labels.indexOf(normalize(MANUAL_HEADERS[k])); });
+  ['title', 'url', 'id'].forEach(function (k) {
+    if (col[k] < 0) throw new Error('\'' + MANUAL_SHEET + '\' 시트 1행에 \'' + MANUAL_HEADERS[k] + '\' 헤더가 필요합니다.');
+  });
+  var last = sh.getLastRow();
+  var vals = last > 1 ? sh.getRange(2, 1, last - 1, lastCol).getDisplayValues() : [];
+  var cell = function (r, k) { return col[k] > -1 ? String(r[col[k]]).trim() : ''; };
+  var rows = vals.map(function (r, i) {
+    var o = { row: i + 2 };
+    Object.keys(MANUAL_HEADERS).forEach(function (k) { o[k] = cell(r, k); });
+    return o;
+  });
+  return { sh: sh, col: col, rows: rows };
+}
+
+// 지정한 열에만 값을 씁니다. id · 일시는 시트가 날짜로 바꾸지 않도록 텍스트로 저장합니다.
+function manualWrite_(m, row, fields) {
+  Object.keys(fields).forEach(function (k) {
+    if (m.col[k] < 0 || m.col[k] === undefined) return;
+    var rng = m.sh.getRange(row, m.col[k] + 1);
+    if (k === 'id' || k === 'createdAt' || k === 'updatedAt') rng.setNumberFormat('@');
+    rng.setValue(fields[k]);
+  });
+}
+
+// 행이 늘어도 cardType · cardColor 드롭다운이 이어지도록 2행의 규칙을 새 행에 복사합니다.
+function manualKeepDropdowns_(m, row) {
+  if (row <= 2 || m.col.cardType < 0 || m.col.cardColor < 0) return;
+  [m.col.cardType, m.col.cardColor].forEach(function (c) {
+    var target = m.sh.getRange(row, c + 1);
+    if (target.getDataValidation()) return;
+    var rule = m.sh.getRange(2, c + 1).getDataValidation();
+    if (rule) target.setDataValidation(rule);
+  });
+}
+
+function manualItem_(r) {
+  return {
+    id: r.id, title: r.title, url: r.url,
+    cardType: MANUAL_TYPES.indexOf(r.cardType) > -1 ? r.cardType : '',
+    cardColor: MANUAL_COLORS.indexOf(r.cardColor) > -1 ? r.cardColor : '',
+    createdAt: r.createdAt || '', updatedAt: r.updatedAt || '',
+  };
+}
+
+function manualUrlOk_(url) {
+  var m = String(url).match(/^https:\/\/([^\/?#:@]+)(?:[\/?#]|$)/i);   // 계정 정보(@)나 포트가 들어간 주소는 받지 않습니다
+  return !!m && /(^|\.)google\.com$/i.test(m[1]);
+}
+
+function manualNow_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'); }
+function manualNewId_() { return 'g' + Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
 
 // 메뉴 URL이 앱 안 페이지('?page=키' 또는 웹앱주소?page=키)를 가리키면 그 키, 아니면 ''. full=1 이면 새 탭으로 엽니다.
 function pageKeyOf(url) {

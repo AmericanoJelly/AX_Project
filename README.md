@@ -11,6 +11,7 @@ AX_Project/
 ├── ManufacturingProcess.html      # 제조 프로세스 · 솔루션 적용 가이드 (page=manufacturing-process)
 ├── InterxDs.html                  # INTERX 화면설계서 가이드 제작 (page=interx-ds)
 ├── AX_Project_team_howwork.html   # AX Project 교육 영상 (page=team-howwork)
+├── ManualGuide.html               # Manual & Guide 카드 갤러리 (page=manual-guide, '매뉴얼' 시트 연동)
 ├── .claspignore                   # clasp push 대상 (*.gs, *.html, appsscript.json 만)
 └── .github/workflows/
     └── deploy-apps-script.yml     # main 푸시 시 clasp로 Apps Script 자동 배포
@@ -25,6 +26,9 @@ AX_Project/
 - **시트 파싱**: 회사 시트의 `■ 기본 정보`, `■ 담당자`, `■ KPI`, `■ 마일스톤`, `■ LOG` 구역을 제목으로 찾아 읽습니다(행을 추가 · 삭제해도 됨)
 - **검색 · 메뉴**: `searchCompanies`, `getProject`, `getMenu`
 
+### Manual & Guide (`매뉴얼` 시트)
+`title | url | cardType | cardColor | id | createdAt | updatedAt` 열을 헤더 이름으로 찾습니다. 제목과 Google 링크만 필수이며 `cardType`(폴더 · 문서 · 데이터베이스 · 대시보드 · 네트워크 · 카메라 · AI 노드 · 3D 큐브 · 서버)과 `cardColor`(Blue · Navy · Cyan · Purple · Teal · Green · Slate)가 비어 있으면 제목 키워드로 자동 결정됩니다. 시트에서 직접 고치거나 행을 추가해도 다음 조회 때 반영됩니다. 메뉴에 넣으려면 `네비게이션` 시트 URL 칸에 `?page=manual-guide`를 적습니다.
+
 ### 화면 (HTML)
 | 파일 | 접근 주소 | 설명 |
 | --- | --- | --- |
@@ -32,6 +36,7 @@ AX_Project/
 | `ManufacturingProcess.html` | `?page=manufacturing-process` | 제조 프로세스 · 솔루션 가이드 |
 | `InterxDs.html` | `?page=interx-ds` | 화면설계서 가이드 |
 | `AX_Project_team_howwork.html` | `?page=team-howwork` | 교육 영상 |
+| `ManualGuide.html` | `?page=manual-guide` | 매뉴얼 · 가이드 카드 (추가 · 수정 · 삭제, `매뉴얼` 시트에 저장) |
 
 `&full=1`을 붙이면 네비게이션 없이 페이지만 전체 화면으로 열립니다.
 

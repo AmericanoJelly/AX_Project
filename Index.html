@@ -741,6 +741,17 @@
     });
   }
 
+  // 앱 안 페이지(iframe)에는 google.script.run 이 없으므로, 허용된 함수만 대신 불러 결과를 돌려줍니다.
+  var PAGE_CALLS = { manualList: 1, manualSave: 1, manualDelete: 1 };
+  window.addEventListener('message', function (e) {
+    var frame = document.querySelector('.page-frame');
+    var d = e.data;
+    if (!frame || e.source !== frame.contentWindow || !d || d.type !== 'ix-call' || !PAGE_CALLS.hasOwnProperty(d.fn)) return;
+    var reply = function (msg) { msg.type = 'ix-result'; msg.id = d.id; e.source.postMessage(msg, '*'); };
+    call(d.fn, d.arg).then(function (result) { reply({ ok: true, result: result }); },
+      function (err) { reply({ ok: false, error: errMsg(err) }); });
+  });
+
   function showPageHtml(p) {
     $('meta').textContent = p.title;
     var frame = document.createElement('iframe');
