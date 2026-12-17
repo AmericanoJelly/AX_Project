@@ -425,7 +425,10 @@ html.bic-lock,html.bic-lock body{overflow:hidden}
 (function () {
   'use strict';
   var SOLS = ['DT', 'Quality', 'Recipe', 'Inspection'];
-  var THEME = { DT: '#1745BA', Quality: '#167D78', Recipe: '#6453A6', Inspection: '#14294A' };
+  var THEME = { DT: '#1745BA', Quality: '#167D78', Recipe: '#A8325E', Inspection: '#6453A6' };   // 솔루션마다 다른 색
+  var PRIORITY = ['Inspection', 'Recipe', 'Quality', 'DT'];   // 여러 솔루션이 적용된 사례의 대표(커버) 솔루션: 더 구체적인 쪽 먼저
+  function mainSolution(c) { return PRIORITY.filter(function (k) { return c.solutions.indexOf(k) > -1; })[0] || c.solutions[0]; }
+  function tagStyle(el, sol) { var c = THEME[sol]; if (!c) return el; el.style.background = mix(c, '#ffffff', .88); el.style.color = mix(c, '#000000', .15); return el; }
 
   /* ───────── 서버 호출 (메인 화면 iframe 안이면 부모 창이 대신 호출) ───────── */
   var seq = 0, pending = {};
@@ -601,7 +604,7 @@ html.bic-lock,html.bic-lock body{overflow:hidden}
 
   /* ───────── 사례 카드 ───────── */
   function card(c) {
-    var seed = hash(c.caseId + c.projectName), main = c.solutions[0], base = THEME[main];
+    var seed = hash(c.caseId + c.projectName), main = mainSolution(c), base = THEME[main];
     var el = h('article', { class: 'bic-card', tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': c.customer + ' ' + c.projectName + ' 구축 사례 상세 보기' });
     el.style.setProperty('--cv', base);
     el.style.setProperty('--cv2', mix(base, '#050d24', .45));
@@ -615,7 +618,7 @@ html.bic-lock,html.bic-lock body{overflow:hidden}
       h('div', { class: 'bic-art', html: Art.svg(main, seed) }),
     ]);
     var tags = h('div', { class: 'bic-tags' });
-    c.solutions.forEach(function (n) { tags.appendChild(h('span', { class: 'bic-tag', text: n })); });
+    c.solutions.forEach(function (n) { tags.appendChild(tagStyle(h('span', { class: 'bic-tag', text: n }), n)); });
     var info = h('div', { class: 'bic-info' }, [
       h('div', { class: 'bic-cust', text: c.customer, title: c.customer }),
       h('h3', { class: 'bic-name', text: c.projectName, title: c.projectName }),
@@ -649,7 +652,7 @@ html.bic-lock,html.bic-lock body{overflow:hidden}
     var tid = 'bic-t-' + hash(c.caseId);
 
     var tagRow = h('div', { class: 'bic-tags' });
-    c.solutions.forEach(function (n) { tagRow.appendChild(h('span', { class: 'bic-tag is-on', text: n })); });
+    c.solutions.forEach(function (n) { tagRow.appendChild(tagStyle(h('span', { class: 'bic-tag is-on', text: n }), n)); });
     var head = h('header', { class: 'bic-mhead' }, [
       h('div', { class: 'bic-mtitle' }, [h('div', { class: 'bic-kicker', text: 'BEST INNOVATION CASE' }), h('h2', { id: tid, text: c.projectName }), h('p', { text: c.customer }), tagRow]),
       h('button', { class: 'bic-x', type: 'button', 'aria-label': '닫기', html: icon('x'), onclick: function () { closeCase(); } }),
