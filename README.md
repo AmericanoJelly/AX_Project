@@ -29,6 +29,12 @@ AX_Project/
 ### Manual & Guide (`매뉴얼` 시트)
 `title | url | cardType | cardColor | id | createdAt | updatedAt` 열을 헤더 이름으로 찾습니다. 제목과 링크(Google Drive 외 일반 웹 링크도 가능)만 필수이며 `cardType`(폴더 · 문서 · 데이터베이스 · 대시보드 · 네트워크 · 카메라 · AI 노드 · 3D 큐브 · 서버)과 `cardColor`(Blue · Navy · Cyan · Purple · Teal · Green · Slate)가 비어 있으면 제목 키워드로 자동 결정되고, 앱에서 저장할 때는 자동으로 정해진 값이 시트에 기록됩니다. 시트에서 직접 고치거나 행을 추가해도 다음 조회 때 반영됩니다. 메뉴에 넣으려면 `네비게이션` 시트 URL 칸에 `?page=manual-guide`를 적습니다.
 
+### 제조 프로세스 가이드 · Best Innovation Case
+공정 흐름은 수주 → 생산계획 → 자재 → 생산 → 품질검사 → 창고 → 출하이고, 설비는 자재 바로 아래에서 생산계획과 생산을 잇는 병렬 구조입니다(자재·설비 묶음의 가운데가 메인 줄과 같은 높이). 공정 설명은 `ManufacturingProcess.html` 안에 있고, 구축 사례는 시트에서 읽습니다.
+- `Best Innovation Case` 시트: caseId · projectName · customer · solutionPoint · DT · Quality · Recipe · Inspection(TRUE/FALSE 또는 Y/N, 최소 1개) · asIs · toBe · data · solution · keyResults · referenceUrl · sortOrder · isPublished. `isPublished`가 Y/TRUE인 사례만 노출됩니다.
+- 공정 연결: `Best Innovation Case` 시트의 `공정과정` 열에 연결할 공정을 쉼표로 나열합니다. 예) `설비, 생산, 품질검사`. 공정 이름은 수주 · 생산계획 · 자재 · 설비 · 생산 · 품질검사 · 창고 · 출하 (영문 ORDER · PLAN · MATERIAL · EQUIPMENT · PRODUCTION · QUALITY · WAREHOUSE · SHIPPING 도 인식). 선택적으로 `Case_Process_Map` 시트(`caseId | processId` 한 줄씩)가 있으면 합쳐서 씁니다.
+- 서버 함수 `getInnovationCases()` 한 번으로 사례와 공정 연결을 내려보내고, 공정 · 솔루션 필터와 상세 팝업은 화면에서 처리합니다. 시트를 고치면 페이지를 새로고침할 때 반영됩니다.
+
 ### 화면 (HTML)
 | 파일 | 접근 주소 | 설명 |
 | --- | --- | --- |

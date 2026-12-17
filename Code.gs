@@ -27,7 +27,16 @@ var MANUAL_HEADERS = { title: 'title', url: 'url', cardType: 'cardType', cardCol
 var MANUAL_TYPES = ['폴더', '문서', '데이터베이스', '대시보드', '네트워크', '카메라', 'AI 노드', '3D 큐브', '서버'];   // cardType 허용 값 (빈 값 = 자동)
 var MANUAL_COLORS = ['Blue', 'Navy', 'Cyan', 'Purple', 'Teal', 'Green', 'Slate'];                              // cardColor 허용 값 (빈 값 = 자동)
 
-var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, MANUAL_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
+// 제조 프로세스 가이드의 'Best Innovation Case'가 읽는 시트. 헤더 이름으로 열을 찾으므로 열 순서는 바꿔도 됩니다.
+var CASE_SHEET = 'Best Innovation Case';      // caseId | projectName | customer | solutionPoint | DT | Quality | Recipe | Inspection | asIs | toBe | data | solution | keyResults | referenceUrl | sortOrder | isPublished
+var CASE_PROCESS_COLUMN = '공정과정';           // Best Innovation Case 시트의 열. 연결할 공정을 쉼표로 나열 (예: 설비, 생산, 품질검사)
+var CASE_MAP_SHEET = 'Case_Process_Map';      // (선택) caseId | processId 를 한 줄씩 적는 보조 시트. 있으면 위 열과 합쳐서 씁니다
+var CASE_SOLUTIONS = ['DT', 'Quality', 'Recipe', 'Inspection'];
+var CASE_PROCESS_IDS = ['ORDER', 'PLAN', 'MATERIAL', 'EQUIPMENT', 'PRODUCTION', 'QUALITY', 'WAREHOUSE', 'SHIPPING'];
+// 공정은 한글 이름이나 영문 ID 중 어느 쪽으로 적어도 됩니다.
+var CASE_PROCESS_NAMES = { '수주': 'ORDER', '생산계획': 'PLAN', '자재': 'MATERIAL', '설비': 'EQUIPMENT', '생산': 'PRODUCTION', '품질검사': 'QUALITY', '창고': 'WAREHOUSE', '출하': 'SHIPPING' };
+
+var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, MANUAL_SHEET, CASE_SHEET, CASE_MAP_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
 var ADMIN_KEYWORD = 'admin';      // 이 단어로 검색하면 모든 회사가 나옵니다 (대소문자 · 공백 무시)
 var SEARCH_SCAN_ROWS = 30;        // 검색 목록을 만들 때 위에서부터 읽는 행 수 ('■ 기본 정보'가 이 안에 있어야 함)
 var SEARCH_CACHE_SECONDS = 120;   // 검색 목록 캐시 시간(초). 회사명을 바꾸면 최대 이 시간 뒤에 반영
@@ -90,6 +99,86 @@ function getPage(key) {
 function pageHtml(key) {
   return HtmlService.createHtmlOutputFromFile(PAGES[key].file).getContent();
 }
+
+// ───────── Best Innovation Case (제조 프로세스 가이드) ─────────
+// 공개(isPublished)된 구축 사례와 공정 연결을 한 번에 내려보냅니다. 공정 · 솔루션 필터는 화면에서 합니다.
+// → { cases: [{ caseId, projectName, customer, solutionPoint, solutions[], asIs, toBe, data, solution, keyResults, referenceUrl, sortOrder }], map: { ORDER: [caseId …], … } }
+function getInnovationCases() {
+  var ss = openSpreadsheet();
+  var sh = ss.getSheetByName(CASE_SHEET);
+  if (!sh) throw new Error('\'' + CASE_SHEET + '\' 시트를 찾을 수 없습니다.');
+
+  var cases = [];
+  var seen = {};
+  tableByHeader_(sh).forEach(function (r) {
+    var id = r.caseId;
+    if (!id || !r.projectName || !r.customer) { console.warn('필수값(caseId · projectName · customer)이 비어 있어 건너뜁니다: 행 ' + r._row); return; }
+    if (!yes_(r.isPublished)) return;
+    var solutions = CASE_SOLUTIONS.filter(function (k) { return yes_(r[k]); });
+    if (!solutions.length) { console.warn('적용 솔루션이 하나도 선택되지 않아 건너뜁니다: ' + id); return; }
+    if (seen[id]) { console.warn('중복된 caseId 입니다. 첫 행만 사용합니다: ' + id); return; }
+    seen[id] = true;
+    var n = parseFloat(r.sortOrder);
+    cases.push({
+      caseId: id, projectName: r.projectName, customer: r.customer, solutionPoint: r.solutionPoint, solutions: solutions,
+      asIs: r.asIs, toBe: r.toBe, data: r.data, solution: r.solution, keyResults: r.keyResults,
+      referenceUrl: /^https?:\/\/\S+$/i.test(r.referenceUrl) ? r.referenceUrl : '',
+      sortOrder: isNaN(n) ? null : n, _i: cases.length,
+    });
+  });
+  cases.sort(function (a, b) {
+    var x = a.sortOrder === null ? Infinity : a.sortOrder, y = b.sortOrder === null ? Infinity : b.sortOrder;
+    return x === y ? a._i - b._i : x - y;
+  });
+  cases.forEach(function (c) { delete c._i; });
+
+  var map = {};
+  CASE_PROCESS_IDS.forEach(function (p) { map[p] = []; });
+  var link = function (caseId, token, where) {
+    var pid = processIdOf_(token);
+    if (!pid) { if (token) console.warn('알 수 없는 공정입니다: ' + token + ' (' + where + ')'); return; }
+    if (!seen[caseId]) return;                                   // 없거나 비공개인 caseId
+    if (map[pid].indexOf(caseId) < 0) map[pid].push(caseId);     // 중복 연결은 한 번만
+  };
+  // 1) 사례 시트의 '공정과정' 열: "설비, 생산, 품질검사"
+  tableByHeader_(sh).forEach(function (r) {
+    String(r[CASE_PROCESS_COLUMN] || '').split(/[,，、\/·\n]+/).forEach(function (t) { link(r.caseId, t, r.caseId + ' 행 ' + r._row); });
+  });
+  // 2) (선택) Case_Process_Map 시트: 한 줄에 사례 하나, 공정 하나
+  var mapSh = ss.getSheetByName(CASE_MAP_SHEET);
+  if (mapSh) tableByHeader_(mapSh).forEach(function (r) { link(r.caseId, r.processId, CASE_MAP_SHEET + ' 행 ' + r._row); });
+  return { cases: cases, map: map };
+}
+
+// 공정 이름(한글) 또는 ID(영문) → 공정 ID. 알 수 없으면 ''.
+function processIdOf_(token) {
+  var raw = String(token || '').replace(/\s+/g, '');
+  if (CASE_PROCESS_NAMES.hasOwnProperty(raw)) return CASE_PROCESS_NAMES[raw];
+  raw = raw.toUpperCase();
+  return CASE_PROCESS_IDS.indexOf(raw) > -1 ? raw : '';
+}
+
+// 첫 행을 헤더로 보고 { 헤더: 값, _row } 객체 배열로 바꿉니다 (열 순서 무관, 빈 행 제외).
+function tableByHeader_(sh) {
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+  var vals = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  var head = vals[0].map(function (v) { return String(v).trim(); });
+  var out = [];
+  for (var r = 1; r < vals.length; r++) {
+    var o = { _row: r + 1 }, any = false;
+    head.forEach(function (k, c) {
+      if (!k) return;
+      var v = String(vals[r][c]).replace(/\r/g, '').trim();
+      o[k] = v;
+      if (v) any = true;
+    });
+    if (any) out.push(o);
+  }
+  return out;
+}
+
+function yes_(v) { return /^(y|yes|true|t|1|o|예)$/i.test(String(v == null ? '' : v).trim()); }
 
 // ───────── Manual & Guide (매뉴얼 시트) ─────────
 // 매뉴얼 시트: title | url | cardType | cardColor | id | createdAt | updatedAt  (1행 = 헤더)
