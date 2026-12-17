@@ -21,19 +21,7 @@ var NAV_SHEET = '네비게이션';
 var NAV_HEADER_ROW = 1;           // 헤더가 있는 행
 var NAV_START_ROW = 2;            // 메뉴 데이터가 시작하는 행
 var NAV_HEADERS = { category: '분류', title: '제목', url: 'URL', desc: '설명' };
-// 제조 프로세스 가이드의 '공정별 솔루션 적용 가이드'가 읽는 시트. 헤더 이름으로 열을 찾으므로 열 순서는 바꿔도 됩니다.
-var CASE_SHEET = '공정별적용사례';
-var CASE_PUBLISH_VALUE = 'Y';      // '웹 게시' 열이 이 값이고
-var CASE_DONE_VALUE = '완료';       // '상태' 열이 이 값인 행만 화면에 내려보냅니다
-var CASE_HEADERS = {
-  id: '사례ID', status: '상태', publish: '웹 게시', company: '회사명', project: '프로젝트명', program: '사업명',
-  process: '적용 공정', detail: '세부 공정·설비', solution: 'AI 솔루션', asis: 'As-Is (문제)', tobe: 'To-Be (적용 내용)',
-  kpi: 'KPI 항목', before: '도입 전', target: '목표', actual: '달성 (도입 후)', unit: '단위', rate: '개선율(자동)',
-  result: '목표 달성 내용', doneDate: '완료일', pm: '담당 PM', source: '근거 출처', note: '비고',
-};
-var CASE_NUMBER_FIELDS = ['before', 'target', 'actual', 'rate'];   // 숫자 그대로 보내는 열 (화면에서 서식 적용)
-
-var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, CASE_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
+var EXCLUDED_SHEETS = ['샘플', NAV_SHEET, '솔루션별 공정단계'];   // 검색에서 빼는 시트. 이름이 '_'로 시작하는 시트도 제외
 var ADMIN_KEYWORD = 'admin';      // 이 단어로 검색하면 모든 회사가 나옵니다 (대소문자 · 공백 무시)
 var SEARCH_SCAN_ROWS = 30;        // 검색 목록을 만들 때 위에서부터 읽는 행 수 ('■ 기본 정보'가 이 안에 있어야 함)
 var SEARCH_CACHE_SECONDS = 120;   // 검색 목록 캐시 시간(초). 회사명을 바꾸면 최대 이 시간 뒤에 반영
@@ -67,9 +55,8 @@ var LINK_COLUMNS = unique([COL.INFO.VALUE, COL.TASK.LINK, COL.LOG.FILE, COL.LOG.
 //   웹앱주소?page=키          → 왼쪽 네비게이션을 유지한 채 본문에 페이지를 보여 줍니다 (공유용 바로가기)
 //   웹앱주소?page=키&full=1   → 네비게이션 없이 페이지만 전체 화면으로
 // 네비게이션 시트 URL 칸에 '?page=키'라고 적으면 메뉴에서 앱 안 페이지로 열립니다.
-//   cases: true 인 페이지는 HTML 안의 'window.IX_CASES=null' 자리에 공정별적용사례 데이터를 넣어 내려보냅니다.
 var PAGES = {
-  'manufacturing-process': { file: 'ManufacturingProcess', title: 'INTERX 제조 프로세스 · 솔루션 적용 가이드', cases: true },
+  'manufacturing-process': { file: 'ManufacturingProcess', title: 'INTERX 제조 프로세스 · 솔루션 적용 가이드' },
   'interx-ds': { file: 'InterxDs', title: 'INTERX 화면설계서 가이드 제작' },
   'team-howwork': { file: 'AX_Project_team_howwork', title: 'AX Project 교육 영상' },
 };
@@ -92,69 +79,9 @@ function getPage(key) {
   return { key: key, title: PAGES[key].title, html: pageHtml(key) };
 }
 
-// 페이지 HTML. cases 페이지는 적용 사례 데이터를 넣습니다. 시트를 읽지 못해도 페이지는 열리고, 화면에 안내가 나옵니다.
+// 페이지 HTML. Index가 본문 프레임(iframe)에 넣어 보여 줍니다.
 function pageHtml(key) {
-  var page = PAGES[key];
-  var html = HtmlService.createHtmlOutputFromFile(page.file).getContent();
-  if (!page.cases) return html;
-  var data = null;
-  var err = '';
-  try {
-    data = getCaseStudies();
-  } catch (e) {
-    err = String(e && e.message || e);
-    console.warn('적용 사례를 읽지 못했습니다: ' + err);
-  }
-  // '<'를 이스케이프해 데이터 안의 '</script>'가 스크립트를 끊지 않게 합니다. 함수로 바꿔 '$' 문자도 그대로 둡니다.
-  var json = JSON.stringify(data).replace(/</g, '\\u003c');
-  // HtmlService가 파일을 읽을 때 스크립트 안의 /* 주석 */을 지워 'window.IX_CASES=null'만 남습니다.
-  // 그래서 주석 자리표시자 대신 이 대입문 자체를 찾아 바꿉니다(주석이 남아 있어도 됨).
-  var slot = /window\.IX_CASES\s*=\s*(?:\/\*__IX_CASES__\*\/\s*)?null/;
-  var found = slot.test(html);
-  if (!found) console.warn('페이지에서 window.IX_CASES=null 자리를 찾지 못했습니다: ' + page.file);
-  return html.replace(slot, function () { return 'window.IX_CASES=' + json; });
-}
-
-// 공정별적용사례 시트에서 상태가 '완료'이고 '웹 게시'가 Y인 행만 돌려줍니다. 헤더 행은 '사례ID' 칸으로 찾습니다(위 10행 안).
-// [{ id, status, company, project, program, process, detail, solution, asis, tobe, kpi, before, target, actual, unit, rate, result, doneDate, pm, source, note }]
-function getCaseStudies() {
-  var sh = openSpreadsheet().getSheetByName(CASE_SHEET);
-  if (!sh) throw new Error('\'' + CASE_SHEET + '\' 시트를 찾을 수 없습니다.');
-  var lastRow = sh.getLastRow();
-  var lastCol = sh.getLastColumn();
-  if (lastRow < 1 || lastCol < 1) return [];
-
-  var range = sh.getRange(1, 1, lastRow, lastCol);
-  var shown = range.getDisplayValues();
-  var raw = range.getValues();
-  var idKey = normalize(CASE_HEADERS.id);
-  var headerRow = -1;
-  for (var i = 0; i < Math.min(10, shown.length); i++) {
-    if (shown[i].some(function (v) { return normalize(v) === idKey; })) { headerRow = i; break; }
-  }
-  if (headerRow < 0) throw new Error('\'' + CASE_SHEET + '\' 시트에서 \'' + CASE_HEADERS.id + '\' 헤더를 찾을 수 없습니다.');
-
-  var labels = shown[headerRow].map(normalize);
-  var col = {};
-  Object.keys(CASE_HEADERS).forEach(function (k) { col[k] = labels.indexOf(normalize(CASE_HEADERS[k])); });
-
-  var out = [];
-  for (var r = headerRow + 1; r < shown.length; r++) {
-    var cell = function (k) { return col[k] > -1 ? String(shown[r][col[k]]).trim() : ''; };
-    if (!cell('company') || cell('publish').toUpperCase() !== CASE_PUBLISH_VALUE || cell('status') !== CASE_DONE_VALUE) continue;
-    var item = {};
-    Object.keys(CASE_HEADERS).forEach(function (k) {
-      if (k === 'publish') return;
-      if (CASE_NUMBER_FIELDS.indexOf(k) > -1) {
-        var v = col[k] > -1 ? raw[r][col[k]] : '';
-        item[k] = typeof v === 'number' ? v : '';
-      } else {
-        item[k] = cell(k);
-      }
-    });
-    out.push(item);
-  }
-  return out;
+  return HtmlService.createHtmlOutputFromFile(PAGES[key].file).getContent();
 }
 
 // 메뉴 URL이 앱 안 페이지('?page=키' 또는 웹앱주소?page=키)를 가리키면 그 키, 아니면 ''. full=1 이면 새 탭으로 엽니다.
