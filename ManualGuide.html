@@ -371,12 +371,15 @@ button{cursor:pointer;background:none;border:0}
     function parse(url) {
       try {
         var u = new URL(String(url).trim());
-        if (u.protocol !== 'https:' || !/(^|\.)google\.com$/.test(u.hostname)) return null;
+        if ((u.protocol !== 'https:' && u.protocol !== 'http:') || !u.hostname || u.username || u.password) return null;
         return u;
       } catch (e) { return null; }
     }
     function kind(url) {
-      var p = (parse(url) || {}).pathname || '';
+      var u = parse(url), p = (u || {}).pathname || '';
+      if (u && !/(^|\.)google\.com$/.test(u.hostname)) {
+        return { label: u.hostname.replace(/^www\./, ''), svg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#5f6b7a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>' };
+      }
       var d = function (c, body) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + c + '" d="M6 2h8l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z"/>' + body + '</svg>'; };
       if (/\/spreadsheets\//.test(p)) return { label: 'Google 스프레드시트', svg: d('#1e8e3e', '<path fill="#fff" d="M8 11h8v7H8zm1.2 1.2v1.5h2.2v-1.5zm3.4 0v1.5h2.2v-1.5zm-3.4 2.7v1.5h2.2v-1.5zm3.4 0v1.5h2.2v-1.5z"/>') };
       if (/\/presentation\//.test(p)) return { label: 'Google 프레젠테이션', svg: d('#f9ab00', '<rect x="8" y="11" width="8" height="6" rx="1" fill="#fff"/>') };
@@ -566,7 +569,7 @@ button{cursor:pointer;background:none;border:0}
     if (list.length !== total) el.count.appendChild(h('em', { text: ' · 검색 결과 ' + list.length + '개' }));
     if (!total) {
       g.appendChild(h('div', { class: 'mg-state' }, [h('b', { text: '아직 등록된 가이드가 없어요' }),
-        h('p', { text: '제목과 Google Drive 링크만 입력하면 카드가 자동으로 만들어집니다.' }),
+        h('p', { text: '제목과 링크만 입력하면 카드가 자동으로 만들어집니다.' }),
         h('button', { class: 'mg-btn mg-btn-primary', type: 'button', html: icon('plus') + '<span>첫 가이드 추가</span>', onclick: function () { openEditor(null); } })]));
       return;
     }
@@ -599,7 +602,7 @@ button{cursor:pointer;background:none;border:0}
     var touched = {};
 
     var iTitle = h('input', { class: 'mg-input', id: 'mg-f-title', type: 'text', maxlength: '120', placeholder: '예) 프로젝트 WBS 작성 가이드', autocomplete: 'off', 'aria-describedby': 'mg-e-title' });
-    var iUrl = h('input', { class: 'mg-input', id: 'mg-f-url', type: 'url', placeholder: 'https://drive.google.com/…', autocomplete: 'off', inputmode: 'url', 'aria-describedby': 'mg-e-url' });
+    var iUrl = h('input', { class: 'mg-input', id: 'mg-f-url', type: 'url', placeholder: 'https://…', autocomplete: 'off', inputmode: 'url', 'aria-describedby': 'mg-e-url' });
     iTitle.value = f.title; iUrl.value = f.url;
     var eTitle = h('div', { class: 'mg-err', id: 'mg-e-title' }), eUrl = h('div', { class: 'mg-err', id: 'mg-e-url' });
     var hint = h('div', { class: 'mg-hint', 'aria-live': 'polite' });
@@ -611,8 +614,8 @@ button{cursor:pointer;background:none;border:0}
     function validate(show) {
       var t = iTitle.value.trim(), u = iUrl.value.trim(), msg = { title: '', url: '' };
       if (!t) msg.title = '가이드 제목을 입력해 주세요.';
-      if (!u) msg.url = 'Google Drive 링크를 입력해 주세요.';
-      else if (!Link.parse(u)) msg.url = 'https:// 로 시작하는 Google Drive 링크만 등록할 수 있습니다.';
+      if (!u) msg.url = '링크를 입력해 주세요.';
+      else if (!Link.parse(u)) msg.url = 'http:// 또는 https:// 로 시작하는 올바른 링크를 입력해 주세요.';
       [['title', iTitle, eTitle], ['url', iUrl, eUrl]].forEach(function (x) {
         var on = show || touched[x[0]];
         x[2].textContent = on ? msg[x[0]] : '';
@@ -662,7 +665,7 @@ button{cursor:pointer;background:none;border:0}
       h('div', { class: 'mg-mbody' }, [
         h('div', {}, [
           h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-title' }, ['가이드 제목', h('span', { class: 'req', text: '*' })]), iTitle, eTitle]),
-          h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-url' }, ['Google Drive 링크', h('span', { class: 'req', text: '*' }), h('small', { text: '문서 · 시트 · 슬라이드 · PDF · 폴더' })]), iUrl, eUrl]),
+          h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-url' }, ['링크', h('span', { class: 'req', text: '*' }), h('small', { text: 'Google Drive 문서 · 폴더 또는 외부 웹 링크' })]), iUrl, eUrl]),
           h('div', { class: 'mg-field' }, [h('div', { class: 'mg-label', text: '카드 디자인', id: 'mg-l-type' }), typeBox]),
           h('div', { class: 'mg-field' }, [h('div', { class: 'mg-label', text: '카드 색상', id: 'mg-l-color' }), colorBox, hint]),
         ]),
@@ -685,7 +688,7 @@ button{cursor:pointer;background:none;border:0}
       banner.hidden = true;
       if (!validate(true)) { (iTitle.getAttribute('aria-invalid') ? iTitle : iUrl).focus(); return; }
       setBusy(true);
-      Api('manualSave', { id: item ? item.id : '', title: iTitle.value.trim(), url: iUrl.value.trim(), cardType: labelOfType(f.type), cardColor: f.color })
+      Api('manualSave', { id: item ? item.id : '', title: iTitle.value.trim(), url: iUrl.value.trim(), cardType: labelOfType(resolved().type), cardColor: resolved().color })
         .then(function (saved) {
           if (isEdit) state.items = state.items.map(function (x) { return x.id === saved.id ? saved : x; });
           else state.items.push(saved);

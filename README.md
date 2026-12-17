@@ -27,7 +27,7 @@ AX_Project/
 - **검색 · 메뉴**: `searchCompanies`, `getProject`, `getMenu`
 
 ### Manual & Guide (`매뉴얼` 시트)
-`title | url | cardType | cardColor | id | createdAt | updatedAt` 열을 헤더 이름으로 찾습니다. 제목과 Google 링크만 필수이며 `cardType`(폴더 · 문서 · 데이터베이스 · 대시보드 · 네트워크 · 카메라 · AI 노드 · 3D 큐브 · 서버)과 `cardColor`(Blue · Navy · Cyan · Purple · Teal · Green · Slate)가 비어 있으면 제목 키워드로 자동 결정됩니다. 시트에서 직접 고치거나 행을 추가해도 다음 조회 때 반영됩니다. 메뉴에 넣으려면 `네비게이션` 시트 URL 칸에 `?page=manual-guide`를 적습니다.
+`title | url | cardType | cardColor | id | createdAt | updatedAt` 열을 헤더 이름으로 찾습니다. 제목과 링크(Google Drive 외 일반 웹 링크도 가능)만 필수이며 `cardType`(폴더 · 문서 · 데이터베이스 · 대시보드 · 네트워크 · 카메라 · AI 노드 · 3D 큐브 · 서버)과 `cardColor`(Blue · Navy · Cyan · Purple · Teal · Green · Slate)가 비어 있으면 제목 키워드로 자동 결정되고, 앱에서 저장할 때는 자동으로 정해진 값이 시트에 기록됩니다. 시트에서 직접 고치거나 행을 추가해도 다음 조회 때 반영됩니다. 메뉴에 넣으려면 `네비게이션` 시트 URL 칸에 `?page=manual-guide`를 적습니다.
 
 ### 화면 (HTML)
 | 파일 | 접근 주소 | 설명 |

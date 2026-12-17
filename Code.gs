@@ -119,7 +119,7 @@ function manualSave(p) {
   var url = String(p.url || '').trim();
   if (!title) throw new Error('가이드 제목을 입력해 주세요.');
   if (title.length > 120) throw new Error('제목은 120자 이내로 입력해 주세요.');
-  if (!manualUrlOk_(url)) throw new Error('Google Drive 링크(https://…google.com)만 등록할 수 있습니다.');
+  if (!manualUrlOk_(url)) throw new Error('http:// 또는 https:// 로 시작하는 올바른 링크를 입력해 주세요.');
   var cardType = MANUAL_TYPES.indexOf(p.cardType) > -1 ? p.cardType : '';
   var cardColor = MANUAL_COLORS.indexOf(p.cardColor) > -1 ? p.cardColor : '';
 
@@ -223,8 +223,9 @@ function manualItem_(r) {
 }
 
 function manualUrlOk_(url) {
-  var m = String(url).match(/^https:\/\/([^\/?#:@]+)(?:[\/?#]|$)/i);   // 계정 정보(@)나 포트가 들어간 주소는 받지 않습니다
-  return !!m && /(^|\.)google\.com$/i.test(m[1]);
+  if (url.length > 2000) return false;
+  var m = String(url).match(/^https?:\/\/([^\/?#@\s]+)(?:[\/?#]\S*)?$/i);   // http(s)만 허용 (javascript: 등 차단), 주소 안 계정 정보(@) 불가
+  return !!m && /[.:]|^localhost$/i.test(m[1]) === true && !/[<>"']/.test(url);
 }
 
 function manualNow_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'); }
