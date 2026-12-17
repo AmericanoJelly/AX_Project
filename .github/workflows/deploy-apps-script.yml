@@ -1,0 +1,58 @@
+name: Deploy to Apps Script
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLASP: npx --yes @google/clasp@2.4.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Write clasp credentials and project config
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::error::CLASPRC_JSON 과 SCRIPT_ID 시크릿을 저장소 Settings > Secrets 에 등록하세요."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+
+      # 저장소에 appsscript.json 이 없으면 현재 프로젝트의 매니페스트를 받아 그대로 씁니다
+      # (웹앱 접근 권한 · 시간대 설정을 덮어쓰지 않기 위해).
+      - name: Fetch manifest if missing
+        run: |
+          if [ ! -f appsscript.json ]; then
+            mkdir -p /tmp/remote && cd /tmp/remote
+            printf '{"scriptId":"%s","rootDir":"."}' "${{ secrets.SCRIPT_ID }}" > .clasp.json
+            $CLASP pull
+            cp appsscript.json "$GITHUB_WORKSPACE/appsscript.json"
+          fi
+
+      - name: Push code
+        run: $CLASP push --force
+
+      - name: Update web app deployment
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          if [ -n "$DEPLOYMENT_ID" ]; then
+            $CLASP deploy --deploymentId "$DEPLOYMENT_ID" --description "${GITHUB_SHA::7} $(git log -1 --pretty=%s | head -c 80)"
+          else
+            echo "DEPLOYMENT_ID 시크릿이 없어 코드만 push 했습니다 (테스트 배포 /dev 에만 반영)."
+          fi
