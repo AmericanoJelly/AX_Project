@@ -789,6 +789,32 @@ body.sl-open{overflow:hidden}
 .scr-f label{display:block;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .scr-f .inp{width:100%;font-size:14px;border-radius:10px}.scr-f textarea.inp{resize:vertical;line-height:1.55}
 @media(max-width:800px){.scr-info-grid{grid-template-columns:1fr}}
+
+/* 프롬프트 보기: 플로팅 버튼 + 팝업 */
+.pm-rules{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.pm-rules summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:13px;font-weight:700;color:var(--ink)}
+.pm-rules summary::-webkit-details-marker{display:none}
+.pm-rules summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+.pm-rules[open] summary::before{transform:rotate(45deg)}
+.pm-rules summary em{font-style:normal;font-weight:500;font-size:12px;color:var(--ink-3)}
+.pm-rules summary:hover{background:var(--bg-sub)}
+#prules{margin:0;max-height:36vh;overflow:auto;padding:14px 18px;border-top:1px solid var(--line);background:var(--code);font:12px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word}
+.fab-prompt{position:fixed;right:28px;bottom:28px;z-index:60;height:52px;padding:0 22px;border-radius:999px;border:0;background:#1B2230;color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;box-shadow:0 10px 28px rgba(16,24,40,.28);transition:transform .15s,background .15s}
+.fab-prompt:hover{background:#0F1626;transform:translateY(-2px)}
+body.pm-open{overflow:hidden}
+.pm-back{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:24px;background:rgba(15,18,22,.55);animation:wizIn .2s ease}
+.pm{width:100%;max-width:920px;max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:0 24px 60px -12px rgba(16,24,40,.35);overflow:hidden}
+.pm>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 26px 14px}
+.pm>header h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.025em}
+.pm>header p{margin:4px 0 0;font-size:13px;color:var(--ink-3)}.pm>header p b{color:var(--brand-ink)}
+.pm-x{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}.pm-x:hover{background:var(--bg-sub)}
+.pm-body{flex:1;min-height:0;overflow:auto;padding:0 26px 8px;display:flex;flex-direction:column;gap:14px}
+.pm-body .fld label{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:13px;font-weight:700}.pm-body .fld label small{font-size:12px;font-weight:500;color:var(--ink-3)}
+.pm-body .inp{width:100%;font-size:14px;border-radius:10px;resize:vertical}
+#pout{margin:0;flex:1;min-height:240px;max-height:48vh;overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--code);color:var(--ink);font:12.5px/1.7 var(--mono);white-space:pre-wrap;word-break:break-word}
+#pout .hl{color:var(--brand-ink);font-weight:700}
+.pm>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 26px 20px;border-top:1px solid var(--line-2);margin-top:6px}
+.pm>footer div{display:flex;gap:8px}.pm-count{font-size:12px;color:var(--ink-3)}
 </style>
 </head>
 <body>
@@ -1491,85 +1517,61 @@ return`<div class="doc">
 const PBUDGET=40000;
 const FEAT_LABEL={dataSource:'연계 API',tableName:'테이블명',displayItems:'표시 항목·단위',filters:'조회 조건',refresh:'갱신 방식',interaction:'동작·상호작용',exception:'예외 처리',note:'비고'};
 const featExtra=d=>Object.keys(FEAT_LABEL).filter(k=>String(d[k]||'').trim()).map(k=>`\n      ${FEAT_LABEL[k]}: ${String(d[k]).trim()}`).join('');
+/*RULES_MD_START*/const RULES_MD="# SlideDesignRules — 화면 설계 요구사항정의서 슬라이드 규칙\n\n> 버전 **v2.0** · 대상: INTERX 화면 설계 요구사항정의서 (IX.4 시스템 분석 및 설계) · 산출물: **Google 슬라이드**\n>\n> 이 문서는 `InterxDs.html` 의 \"슬라이드로 보기\" 미리보기와 **같은 틀**을 Google 슬라이드에서 **매번 똑같이** 만들기 위한 규칙입니다.\n> **틀(머리말·정보 표·화면 경로·Description·푸터)은 아래 3장의 코드가 그립니다.** AI 는 틀을 그리지 않고 **데이터(JSON)만 채우고 대시보드 그림만 그립니다.**\n> 이 파일의 내용은 프롬프트 복사 시 **전문이 자동 포함**됩니다. (수정 후 `python3 tools/sync_rules.py` 로 `InterxDs.html` 에 반영)\n\n---\n\n## 0. 변경 금지 원칙 (가장 중요)\n\n1. **3장의 코드(`SlideTemplate`)와 이 문서의 수치(좌표·크기·글자 크기·색·문구)는 임의로 바꾸지 않습니다.** 더 좋아 보이는 방식이 있어도 바꾸지 않습니다.\n2. 코드를 **그대로 붙여 넣어** 사용하고, 함수 이름·좌표·색·글자 크기를 수정하지 않습니다. 코드를 다시 짜거나 요약하지 않습니다.\n3. 요소를 추가하지 않고 빼지 않습니다. 값이 비어 있어도 칸은 그대로 둡니다.\n4. 프롬프트의 지시와 이 문서가 충돌하면 **이 문서가 우선**합니다.\n5. 사용자가 입력한 값은 **의미를 바꾸지 않고** 그대로 JSON 에 옮깁니다. (빈 항목만 5장 규칙으로 보완)\n6. AI 가 작성하는 것은 **① 데이터 JSON ② `drawDashboard_` 함수** 둘뿐입니다.\n7. 규칙을 바꿔야 한다면 사람이 이 파일의 버전을 올려서 바꿉니다. AI 는 바꾸지 않습니다.\n\n---\n\n## 1. 기준 캔버스\n\n- 모든 좌표·크기·글자 크기는 **1920 × 1080 px 캔버스 기준 px 값**입니다. 코드가 `K = 슬라이드 폭(pt) / 1920` 로 자동 환산하므로 **슬라이드 크기 설정을 따로 바꿀 필요가 없습니다.** (16:9 기본 크기 그대로)\n- 글꼴 `Noto Sans KR`, 배경 `#FFFFFF`, 기본 글자색 `#191F28`.\n- 바깥 여백 위 26 · 좌우 40 · 아래 0, 블록 사이 간격 10.\n- 표 테두리 `#E5E8EB`, 라벨 칸 `#F6F7F9`(글자 `#4E5968`, 굵게), 값 칸 흰색.\n\n## 2. 레이아웃 좌표표 (px)\n\n| 블록 | x | y | w | h | 설명 |\n| --- | --- | --- | --- | --- | --- |\n| 머리말 전체 | 40 | 26 | 1840 | 136 | 왼쪽에 4px 주황 `#F26A21` 띠 |\n| ├ 로고 칸 | 40 | 26 | 260 | 136 | IX 마크 34×34(`#1B2230`, 흰 \"IX\" 15 굵게) + \"INTERX\" 20 굵게 |\n| ├ 중앙 표 | 300 | 26 | 1200 | 136 | 3행(각 45.33), 라벨 130 / 값 1070 |\n| └ 오른쪽 표 | 1500 | 26 | 380 | 136 | 4행(각 34), 라벨 110 / 값 270 |\n| 페이지 정보 표 | 40 | 172 | 1840 | 96 | 3행(각 32), 열 폭 130·970·110·260·110·260 |\n| 화면 경로 행 | 40 | 278 | 1840 | 40 | 라벨 130 / 경로 값 1230 / Description 제목 480 |\n| 본문 왼쪽(대시보드 틀) | 54 | 332 | 1332 | 678 | 안쪽 여백 14, 높이 `A−28` |\n| 본문 오른쪽(Description) | 1400 | 318 | 480 | 706 | 항목이 위→아래로 쌓임 |\n| 푸터 | 40 | 1036 | 1840 | 44 | 위쪽 선 1px |\n\n- 본문 높이 `A` = **706** (y 318 → 1024). 본문 카드 테두리 x 40, y 278, w 1840, h 746.\n- 왼쪽 본문과 Description 사이 세로선 x 1400.\n\n### 글자 크기 (px)\n| 위치 | 크기 | 굵기 |\n| --- | --- | --- |\n| 표 라벨 · 값 | 13 | 라벨 굵게 |\n| 머리말 중앙 값 | 14 | 굵게 |\n| 로고 글자 | 20 | 굵게 |\n| Description 제목 칸 | 14 | 굵게 · 글자 `#B9470C` · 배경 `#FFF1E7` |\n| 기능명 | 14 | 굵게 |\n| 컴포넌트 유형 | 11 | `#8B95A1` |\n| 기능 설명 · 소제목 내용 | 12.5 | `#4E5968`, 줄간격 155% |\n| 소제목 | 11 | 굵게 · `#8B95A1` |\n| 연계 API · 테이블명 | 12 | |\n| 푸터 | 12 (INTERX 15 · 번호 15) | |\n\n### Description 항목 구조 (번호 순서대로 쌓음)\n- 번호 칸 폭 56: 지름 26 · `#1B2230` · 흰 글자 13 굵게 원, 항목 높이의 세로 가운데.\n- 연계 API / 테이블명 2행(각 28, 라벨 90): 값이 없어도 칸은 둡니다.\n- 아래에 텍스트 블록: `기능명  컴포넌트유형` → 기능 설명 → (값이 있는 소제목만) `표시 항목 · 조회 조건 · 갱신 방식 · 동작·상호작용 · 예외 처리 · 비고`. **빈 소제목은 만들지 않습니다.**\n- 표시 항목은 줄마다 `•` 글머리표.\n- 항목 사이는 `#E5E8EB` 1px 선.\n\n---\n\n## 3. SlideTemplate (Google Apps Script) — 그대로 사용\n\n슬라이드 한 장의 틀과 **장 나눔 계산**이 모두 이 코드에 들어 있습니다. 수정하지 말고 그대로 붙여 넣습니다.\n`drawDashboard_(sl, f, sc, pg)` 는 AI 가 따로 작성하며, 없으면 빈 틀만 남습니다.\n\n```javascript\n/* ===== SlideTemplate v2.0 · 수정 금지 ===== */\nvar K = 1, INSX = 0, INSY = 0;\nvar FONT = 'Noto Sans KR', BODY_H = 706;\nvar CL = {ink:'#191F28', sub:'#4E5968', mute:'#8B95A1', line:'#E5E8EB', label:'#F6F7F9', orange:'#F26A21',\n          navy:'#1B2230', blue:'#1747E5', descBg:'#FFF1E7', descInk:'#B9470C', white:'#FFFFFF', canvas:'#F2F4F6'};\nvar SECS = [['displayItems','표시 항목'],['filters','조회 조건'],['refresh','갱신 방식'],\n            ['interaction','동작 · 상호작용'],['exception','예외 처리'],['note','비고']];\n\nfunction rect_(sl, x, y, w, h, fill, line, shape) {\n  var s = sl.insertShape(shape || SlidesApp.ShapeType.RECTANGLE, x*K, y*K, w*K, h*K);\n  if (fill) s.getFill().setSolidFill(fill); else s.getFill().setTransparent();\n  if (line) { s.getBorder().setWeight(0.5); s.getBorder().getLineFill().setSolidFill(line); }\n  else s.getBorder().setTransparent();\n  return s;\n}\nfunction text_(sl, x, y, w, h, str, o) {\n  if (str === '' || str == null) return null;\n  var t = sl.insertTextBox(String(str), (x-INSX)*K, (y-INSY)*K, (w+2*INSX)*K, (h+2*INSY)*K);\n  var tr = t.getText();\n  tr.getTextStyle().setFontFamily(FONT).setFontSize(o.size*K).setBold(!!o.bold).setForegroundColor(o.color || CL.ink);\n  tr.getParagraphStyle().setParagraphAlignment(o.align === 'left' ? SlidesApp.ParagraphAlignment.START\n    : o.align === 'right' ? SlidesApp.ParagraphAlignment.END : SlidesApp.ParagraphAlignment.CENTER);\n  t.setContentAlignment(o.valign === 'top' ? SlidesApp.ContentAlignment.TOP : SlidesApp.ContentAlignment.MIDDLE);\n  return t;\n}\nfunction cell_(sl, x, y, w, h, str, o) {\n  o = o || {};\n  rect_(sl, x, y, w, h, o.fill || CL.white, CL.line);\n  text_(sl, x, y, w, h, str, {size:o.size||13, bold:o.bold, color:o.color, align:o.align, valign:o.valign});\n}\nfunction lab_(sl, x, y, w, h, str, size) { cell_(sl, x, y, w, h, str, {fill:CL.label, bold:true, color:CL.sub, size:size||13}); }\n\n/* 글자 폭 추정(장 나눔 계산용): 한글·전각 1.0em, 영문·숫자 0.55em */\nfunction lines_(str, size, width) {\n  var n = 0;\n  String(str || '').split('\\n').forEach(function (p) {\n    var w = 0; for (var i = 0; i < p.length; i++) w += p.charCodeAt(i) > 255 ? 1 : 0.55;\n    n += Math.max(1, Math.ceil(w * size * 1.04 / width));\n  });\n  return n;\n}\nfunction secs_(it) {\n  var out = [];\n  SECS.forEach(function (s) {\n    var v = String(it[s[0]] || '').trim(); if (!v) return;\n    if (s[0] === 'displayItems') v = v.split('\\n').filter(function (l) { return l.trim(); }).map(function (l) { return '• ' + l.trim(); }).join('\\n');\n    out.push([s[1], v]);\n  });\n  return out;\n}\nfunction itemH_(it) {\n  var h = 56 + 10 + 22 + 12;                       // API 2행 + 위 여백 + 기능명 + 아래 여백\n  h += lines_(it.description, 12.5, 400) * 19.4;\n  secs_(it).forEach(function (s) { h += 17 + lines_(s[1], 12.5, 400) * 19.4 + 4; });\n  return Math.ceil(h);\n}\nfunction paginate_(data) {\n  var out = [], n = 0;\n  (data.screens || []).forEach(function (sc) {\n    var groups = [[]], used = 0;\n    (sc.items || []).forEach(function (it) {\n      var h = itemH_(it);\n      if (groups[groups.length-1].length && used + h > BODY_H) { groups.push([]); used = 0; }\n      groups[groups.length-1].push(it); used += h;\n    });\n    groups.forEach(function (g, i) { out.push({sc:sc, items:g, part:i+1, parts:groups.length, no:++n}); });\n  });\n  return out;\n}\n\nfunction drawPage_(sl, data, pg) {\n  var sc = pg.sc, x, y;\n  // ① 머리말\n  rect_(sl, 40, 26, 1840, 136, CL.white, CL.line, SlidesApp.ShapeType.ROUND_RECTANGLE);\n  rect_(sl, 40, 26, 4, 136, CL.orange, null);\n  rect_(sl, 121, 77, 34, 34, CL.navy, null, SlidesApp.ShapeType.ROUND_RECTANGLE);\n  text_(sl, 121, 77, 34, 34, 'IX', {size:15, bold:true, color:CL.white});\n  text_(sl, 163, 77, 110, 34, 'INTERX', {size:20, bold:true, align:'left'});\n  var mid = [['단 계','IX.4 시스템 분석 및 설계'],['세부활동','화면 설계 (요구사항 정의)'],['문 서 명',(data.docName||'')+' 화면설계']];\n  mid.forEach(function (r, i) {\n    y = 26 + i*136/3; lab_(sl, 300, y, 130, 136/3, r[0]);\n    cell_(sl, 430, y, 1070, 136/3, r[1], {size:14, bold:true, color: i===2 ? CL.blue : CL.ink});\n  });\n  var rt = [['문서번호', data.docNo||''],['작성일자', data.createdAt||''],['버 전', data.version||''],['페 이 지', String(pg.no)]];\n  rt.forEach(function (r, i) { y = 26 + i*34; lab_(sl, 1500, y, 110, 34, r[0]); cell_(sl, 1610, y, 270, 34, r[1], {align:'left'}); });\n  // ② 페이지 정보 표\n  var nm = sc.name + (pg.parts > 1 ? '  (' + pg.part + '/' + pg.parts + ')' : '');\n  var info = [[['페이지 명',nm],['작성자',data.author||''],['작성일',data.createdAt||'']],\n              [['목적',sc.purpose||''],['상위메뉴',sc.menuTop||''],['사용자',sc.users||'']],\n              [['내용',sc.notes||''],['하위메뉴',sc.menuSub||''],['Serial No',sc.serial||'']]];\n  var cx = [40, 170, 1140, 1250, 1510, 1620], cw = [130, 970, 110, 260, 110, 260];\n  info.forEach(function (row, i) {\n    y = 172 + i*32;\n    row.forEach(function (c, j) {\n      lab_(sl, cx[j*2], y, cw[j*2], 32, c[0]); cell_(sl, cx[j*2+1], y, cw[j*2+1], 32, c[1]);\n    });\n  });\n  // ③ 본문 카드\n  rect_(sl, 40, 278, 1840, 746, CL.white, CL.line, SlidesApp.ShapeType.ROUND_RECTANGLE);\n  lab_(sl, 40, 278, 130, 40, '화면 경로'); cell_(sl, 170, 278, 1230, 40, sc.path||'');\n  cell_(sl, 1400, 278, 480, 40, 'Description', {fill:CL.descBg, bold:true, color:CL.descInk, size:14});\n  rect_(sl, 1400, 318, 0.5, 706, CL.line, null);\n  var fr = rect_(sl, 54, 332, 1332, 678, CL.canvas, CL.line, SlidesApp.ShapeType.ROUND_RECTANGLE);\n  fr.setTitle('DASHBOARD_FRAME');\n  if (typeof drawDashboard_ === 'function') drawDashboard_(sl, {x:54, y:332, w:1332, h:678, K:K}, sc, pg);\n  // Description 항목\n  var top = 318;\n  pg.items.forEach(function (it, i) {\n    var h = itemH_(it);\n    if (i > 0) rect_(sl, 1400, top, 480, 0.5, CL.line, null);\n    rect_(sl, 1415, top + (h-26)/2, 26, 26, CL.navy, null, SlidesApp.ShapeType.ELLIPSE);\n    text_(sl, 1415, top + (h-26)/2, 26, 26, String(it.no), {size:13, bold:true, color:CL.white});\n    lab_(sl, 1456, top, 90, 28, '연계 API', 12);   cell_(sl, 1546, top, 334, 28, it.api||'', {size:12, align:'left'});\n    lab_(sl, 1456, top+28, 90, 28, '테이블명', 12); cell_(sl, 1546, top+28, 334, 28, it.table||'', {size:12, align:'left'});\n    // 텍스트 블록 (한 상자 안에서 구간별 서식)\n    var segs = [{t:(it.name||'') + '  ', s:14, b:true, c:CL.ink}, {t:(it.type||'') + '\\n', s:11, b:false, c:CL.mute},\n                {t:(it.description||'') + '\\n', s:12.5, b:false, c:CL.sub}];\n    secs_(it).forEach(function (s) { segs.push({t:s[0] + '\\n', s:11, b:true, c:CL.mute}); segs.push({t:s[1] + '\\n', s:12.5, b:false, c:CL.sub}); });\n    var full = segs.map(function (s) { return s.t; }).join('').replace(/\\n$/, '');\n    var tb = text_(sl, 1468, top + 66, 400, h - 78, full, {size:12.5, color:CL.sub, align:'left', valign:'top'});\n    if (tb) {\n      var tr = tb.getText(), pos = 0;\n      tr.getParagraphStyle().setLineSpacing(155);\n      segs.forEach(function (s) {\n        var end = Math.min(pos + s.t.length, full.length);\n        if (end > pos) tr.getRange(pos, end).getTextStyle().setFontSize(s.s*K).setBold(s.b).setForegroundColor(s.c);\n        pos += s.t.length;\n      });\n    }\n    top += h;\n  });\n  // ④ 푸터\n  rect_(sl, 40, 1036, 1840, 0.5, CL.line, null);\n  text_(sl, 40, 1036, 90, 44, 'INTERX', {size:15, bold:true, align:'left'});\n  text_(sl, 124, 1036, 160, 44, 'Standard Form', {size:12, color:CL.mute, align:'left'});\n  text_(sl, 860, 1036, 200, 44, String(pg.no), {size:15, bold:true, color:CL.sub});\n  text_(sl, 1280, 1036, 600, 44, 'IX-SF-04(R0)  Copyright © INTERX. All rights reserved.', {size:12, color:CL.mute, align:'right'});\n}\n\nfunction buildDeck(data) {\n  var pres = SlidesApp.create((data.docName || '화면설계') + ' 요구사항정의서');\n  K = pres.getPageWidth() / 1920; INSX = 7.2 / K; INSY = 3.6 / K;\n  var first = pres.getSlides()[0];\n  paginate_(data).forEach(function (pg) {\n    drawPage_(pres.appendSlide(SlidesApp.PredefinedLayout.BLANK), data, pg);\n  });\n  first.remove();\n  Logger.log(pres.getUrl());\n  return pres.getUrl();\n}\n/* ===== /SlideTemplate ===== */\n```\n\n### 데이터 JSON 형식 (`buildDeck(data)` 에 전달)\n\n```javascript\nvar data = {\n  docName: '서비스명',            // 문서명 = \"<서비스명> 화면설계\"\n  docNo: '', createdAt: 'YYYY-MM-DD', version: 'v1.0',\n  author: '이름 (역할)',\n  screens: [{\n    name: '화면 이름', purpose: '', users: '', notes: '',\n    menuTop: '', menuSub: '', path: '', serial: 'SCR-001',\n    items: [{\n      no: 1, type: '컴포넌트 유형',\n      name: '기능명', description: '기능 설명',\n      api: '', table: '',\n      displayItems: '줄바꿈으로 구분', filters: '', refresh: '', interaction: '', exception: '', note: ''\n    }]\n  }]\n};\nbuildDeck(data);\n```\n\n- `items` 는 **번호 순서**이며 번호는 대시보드의 번호 배지와 일치해야 합니다.\n- 장 나눔은 코드(`paginate_`)가 합니다. AI 는 장을 나누지 않습니다.\n\n---\n\n## 4. 대시보드 영역 (AI 가 그리는 유일한 부분)\n\n대시보드 틀은 코드가 `DASHBOARD_FRAME`(x54 y332 w1332 h678) 으로 그립니다. AI 는 **`drawDashboard_(sl, f, sc, pg)` 함수만** 작성합니다.\n\n- `f` = 틀의 좌표(px, 1920 기준)와 `K`. 그릴 때는 SlideTemplate 의 `rect_`, `text_`, `cell_` 을 **그대로 재사용**하고, **틀 밖으로 나가지 않습니다.**\n- **모든 장에 같은 대시보드를 그립니다.** 정의서가 `(2/3)` 으로 이어져도 왼쪽 화면은 빠지지 않습니다.\n- 한 화면 전체를 보여 주고, 길면 **비율을 줄여서** 틀 안에 통째로 맞춥니다. 자르거나 나누지 않습니다.\n- 각 컴포넌트 왼쪽 위에 **번호 배지**(지름 18, 초록 `#0FBF8A`, 흰 글자 굵게)를 붙이고 번호는 Description 번호와 **일치**시킵니다.\n- 내용은 **사용자가 쓴 기능 정의와 데이터를 판단해서** 채웁니다.\n  - 기능명, 기능 설명, 표시 항목, 조회 조건에서 지표 이름·컬럼·단위·필터 이름을 뽑아 제목·라벨·축·범례·표 머리글에 그대로 씁니다.\n  - 참고 자료의 지표명·설비명·라인명·수치를 우선 쓰고, 없는 값만 현실적인 샘플 값으로 채우며 화면에 `샘플 데이터` 를 표시합니다.\n  - 컴포넌트 유형(KPI 타일, 라인 차트, 표 등)은 바꾸지 않고 **내용만** 반영합니다.\n- 제품 화면 셸: 배경 `#F4F5F7`, 왼쪽 사이드바(폭 196, 남색 `#0F1B3D`), 상단 바(높이 44, 흰색). 시간 타임라인·환경 수치·왼쪽 패널(달력/요약 수치)은 **선택한 화면에서만** 그리고, 선택하지 않은 영역은 생략해 본문을 넓힙니다. 관리/분석 화면은 공통 영역 없이 넓은 본문을 씁니다.\n- 컴포넌트는 **번호 순서대로 위→아래, 왼→오** 배치합니다. 유형별로 재정렬·묶지 않습니다.\n- 색: 강조·번호 배지·차트 기본 계열 초록 `#0FBF8A`, 계열 순서 `#0FBF8A #4C6EF5 #F59F00 #E8508C #845EF7 #22B8CF`, 상태 OK `#3366FF` · NG `#F04452` · 경고 `#F5A100` · 정지 `#8B95A1`. 브랜드 주황은 OK 판정 색으로 쓰지 않고 상태는 색 + 텍스트로 표시합니다.\n\n---\n\n## 5. 빈 항목 처리\n\n- **기능명 · 기능 설명이 비어 있으면**: 고객 정보, 화면 목적, 컴포넌트 유형, 다른 입력값, 참고 자료를 바탕으로 판단해 작성하고 끝에 `(추정)` 을 붙입니다.\n- **연계 API · 테이블명 · 그 밖의 추가 항목이 비어 있으면**: 지어내지 않고 `''` 로 둡니다. (칸은 유지)\n- 목적 · 사용자 · 내용이 비어 있어도 같습니다.\n\n---\n\n## 6. 완료 전 점검\n\n- [ ] SlideTemplate 코드를 한 글자도 바꾸지 않고 그대로 썼는가\n- [ ] 데이터 JSON 이 입력값을 요약·변경 없이 담았고, 번호 순서인가\n- [ ] 모든 장에 대시보드가 그려졌고 번호 배지가 Description 번호와 일치하는가\n- [ ] 대시보드가 틀(x54 y332 w1332 h678) 밖으로 나가지 않았는가\n- [ ] 빈 소제목이 만들어지지 않았는가 (코드가 처리)\n- [ ] 마지막에 화면별 슬라이드 장 수를 한 줄로 요약했는가";/*RULES_MD_END*/
+function buildDeckData(){
+  const T=v=>String(v||'').trim();
+  return {
+    docName:T(form.serviceName)||T(form.client)||'통합 솔루션',
+    docNo:T(form.docNo),createdAt:form.createdAt||todayISO(),version:form.version||'v1.0',
+    author:form.author?form.author+(form.authorRole?` (${form.authorRole})`:''):'',
+    screens:visibleScreens().map(screen=>{
+      const au=screenAuto(screen),feats=slWith(screen,()=>screenFeatures(screen));
+      return {
+        name:screen.name,purpose:T(screen.purpose),users:T(screen.users),notes:T(screen.notes),
+        menuTop:T(screen.menuTop)||au.menuTop,menuSub:T(screen.menuSub)||au.menuSub,path:T(screen.path)||au.path,serial:T(screen.serial)||au.serial,
+        layout:screen.layout==='workspace'?'관리/분석 화면 (공통 영역 없음)':'운영 대시보드 (선택한 공통 영역만)',
+        items:feats.map(f=>{
+          const d=screen.features?.[f.key]||{};
+          const o={no:f.number,type:f.c.ko+(f.c.shell?' (고정 영역)':''),name:T(d.name),description:T(d.description),api:T(d.dataSource),table:T(d.tableName),
+            displayItems:T(d.displayItems),filters:T(d.filters),refresh:T(d.refresh),interaction:T(d.interaction),exception:T(d.exception),note:T(d.note),
+            componentSpec:`${f.c.name} (권장 ${f.c.size}) — ${f.c.ai}`};
+          if(f.c.id==='custom'&&T(d.snippet))o.customReference=T(d.snippet);
+          return o;
+        })
+      };
+    })
+  };
+}
 function buildPrompt(){
-  const list=picked(),s=sol();
-  let t=`당신은 제조업 UI/UX 전문 디자이너이자 프론트엔드 개발자입니다.
+  const T=v=>String(v||'').trim(),L=[];
+  L.push(`당신은 제조 IT 프로젝트의 "화면 설계 요구사항정의서"를 Google 슬라이드로 만드는 전문가입니다.
 
-[목표]
-${form.goal||'(대시보드 목표를 입력하세요)'}
+[작업 목표]
+- PM/PL 이 개발자에게 개발을 요청하기 위한 화면 설계 요구사항정의서(IX.4 시스템 분석 및 설계)를 Google 슬라이드로 만듭니다.
+- 슬라이드의 틀(머리말·정보 표·화면 경로·Description·푸터)과 장 나눔은 아래 [디자인 규칙]의 SlideTemplate 코드가 그립니다. 코드는 한 글자도 바꾸지 않고 그대로 사용합니다.
+- 당신이 작성하는 것은 ① [입력 데이터]를 규칙의 데이터 JSON 으로 채운 것 ② 대시보드를 그리는 drawDashboard_ 함수, 이 두 가지뿐입니다.
 
 [고객 정보]
-- 고객사: ${form.client||'(미입력)'}
-- 서비스명: ${form.serviceName||form.client||"통합 솔루션"}
-- 포함 솔루션: ${form.solutions.join(", ")}
-- 공정: ${form.process}
+- 고객사: ${T(form.client)||'(미입력)'} · 서비스명: ${T(form.serviceName)||T(form.client)||'통합 솔루션'}
+- 포함 솔루션: ${form.solutions.join(', ')} · 공정: ${form.process}
+- 화면 설계 목표: ${T(form.goal)||'(미입력)'}${form.contact?'\n- 작성자 연락처: '+form.contact:''}${form.dueDate?'\n- 개발 희망 일정: '+form.dueDate:''}${form.devOwner?'\n- 개발 담당자: '+form.devOwner:''}
 
-[문서 정보]
-- 문서: 화면 설계 요구사항정의서 (IX.4 시스템 분석 및 설계 · PM/PL → 개발자 개발 요청)
-- 작성자: ${form.author?form.author+(form.authorRole?` (${form.authorRole})`:''):'(미입력)'}${form.contact?' · 연락처 '+form.contact:''}
-- 작성일: ${form.createdAt||todayISO()} · 버전: ${form.version||'v1.0'}${form.dueDate?'\n- 개발 희망 일정: '+form.dueDate:''}${form.devOwner?'\n- 개발 담당자: '+form.devOwner:''}
+[디자인 규칙 · 절대 변경 금지]
+아래 <규칙> 안의 내용은 매번 똑같은 결과를 내기 위한 고정 규칙입니다. 임의로 바꾸거나 요소를 더하고 빼지 않으며, 이 프롬프트와 충돌하면 규칙을 따릅니다.
 
-[공통 디자인 규칙]
-- INTERX 디자인 시스템의 정의된 토큰과 레이아웃 규칙을 준수합니다.
-- 사용자의 정보 탐색 흐름과 데이터 가독성을 우선합니다.
-- 제조업 운영 화면에 적합한 정보 밀도를 유지합니다.
-- 실제 데이터가 없다면 샘플 데이터임을 표시합니다.
+<규칙>
+${RULES_MD||'(규칙 문서가 포함되지 않았습니다. 작업을 시작하지 말고 SlideDesignRules.md 를 요청하세요)'}
+</규칙>
 
-[디자인 토큰]
-- 공통 브랜드: #F26A21 (주황색, 공통 버튼·강조 전용), 남색 #1B2230
-- 선택한 솔루션의 로고·이름 강조·서비스 선택 상태와 화면 컴포넌트의 선택 강조는 초록색 #0FBF8A를 사용합니다. 차트의 기본 시리즈도 초록색을 사용합니다.
-- 텍스트: #191F28 / 보조 #4E5968 / 라벨 #8B95A1, 테두리 #E5E8EB, 캔버스 배경 #F2F4F6
-- 상태: OK·가동 #3366FF, NG #F04452, AI NG·경고 #F5A100, 개선 #20B86A, 정지 #8B95A1
-- 차트 시리즈 순서: #0FBF8A, #4C6EF5, #F59F00, #E8508C, #845EF7, #22B8CF
-- 서체: Pretendard (대체 Apple SD Gothic Neo, Noto Sans KR), 지표 숫자는 tabular-nums
-- 간격 4px 단위, 위젯 사이 16px, 위젯 안쪽 20px, 위젯 모서리 12px
+[입력 데이터]
+- 아래 JSON 은 규칙 3장의 데이터 형식과 같습니다. 입력값은 요약·변경 없이 그대로 사용합니다. 빈 값은 규칙 5장(빈 항목 처리)을 따릅니다.
+- items 의 componentSpec, customReference, 그리고 screens 의 layout 은 drawDashboard_ 에서 대시보드를 그리기 위한 참고용이며 슬라이드 틀에는 표시하지 않습니다.
+- 대시보드는 위 데이터의 기능 정의와 데이터를 판단해서 각 컴포넌트의 내용(지표명·단위·축·표 머리글·필터명)을 반영합니다.
 
-[기본 템플릿 · INTERX 공통 제품 화면 — 화면별 레이아웃 설정을 우선 적용합니다]
-- 전체 1920×1080, 배경 #F4F5F7, 흰 패널은 1px #E5E8EB 테두리.
-- 왼쪽 사이드바(폭 196px, 남색 #0F1B3D): 상단 "${form.serviceName||"통합 솔루션"}" 로고(남색 사각 아이콘 + 아래 초록색 #0FBF8A 줄${s.ai?', .AI는 초록색':''}), 그 아래 메뉴는 사용자 정의 순서대로 ${visibleScreens().map(x=>JSON.stringify(x.solution+" / "+x.name)).join(", ")}를 표시합니다. 메뉴 클릭 시 해당 화면으로 전환하고 선택 상태와 화면 제목을 갱신합니다. 각 화면은 아래 [화면별 구성]에 지정한 컴포넌트만 표시합니다.
-- 상단 바(높이 44px, 흰색): 왼쪽 햄버거 메뉴, 오른쪽 북마크·계정·앱 아이콘.
-- 상단 시간 타임라인과 환경 수치는 [화면별 구성]에서 각각 선택된 경우에만 표시합니다. 타임라인은 높이 42px, 08:00부터 다음날 07:00까지 1시간 눈금이며, 환경 수치는 온도(℃)·습도(%)를 기본값으로 사용합니다.
-- 본문 하단 가운데에 화면 확대·축소 슬라이더(− 슬라이더 +)를 둡니다.
-- 왼쪽 패널(폭 200px, 흰색)은 달력 또는 요약 수치를 선택한 경우에만 표시합니다. 달력·조회 모드를 선택하면 월 달력과 히스토리/실시간 탭, 왼쪽 요약 수치를 선택하면 ${SUMS.map(x=>x[0]).join(', ')}를 표시합니다. 선택하지 않은 부분은 생략하고 본문 영역을 확장합니다.
-- 나머지 오른쪽 본문 영역에 아래 [포함할 컴포넌트]를 배치합니다. 설비 카드는 본문에 한 줄 4개(약 310px)씩 놓습니다.
-- 설비 카드 안의 OK/NG 판정 블록은 카드에 포함된 컴포넌트이므로 따로 만들지 않습니다.
-[레이아웃]
-- 12컬럼 그리드, gap 10px, 기본 템플릿의 본문 영역 안에서
-- 고정 영역은 지정 위치를 유지합니다. 본문 컴포넌트는 아래 화면별 기능정의서의 개별 번호 순서대로 위에서 아래, 왼쪽에서 오른쪽으로 배치합니다. 이 순서는 사용자가 클릭하여 추가한 순서이며, 같은 유형의 수량을 늘리면 새 컴포넌트를 맨 뒤에 추가합니다. KPI·상태 카드·차트 등 유형별 자동 재정렬이나 묶음 배치를 하지 않습니다. 사용자가 순서를 직접 변경한 경우에는 변경한 개별 순서를 따릅니다.
-- 브랜드 주황색을 OK 판정 색으로 쓰지 않습니다. 상태는 항상 색과 텍스트를 함께 씁니다.
-
-[포함할 컴포넌트] (${list.length}종, 총 ${total(list)}개 · 우선순위 순)
-${list.length?list.map((c,i)=>{const n=sel.get(c.id);return`${i+1}. ${c.name} (${c.ko}, 권장 ${c.size}) × ${n}개
-   ${c.ai}${n>1?`
-   같은 형식으로 ${n}개를 배치하고, 각각 다른 설비·지표의 샘플 데이터를 넣습니다.`:''}`}).join('\n'):'(컴포넌트를 선택하세요)'}
-`;
-  t+=`
-[화면별 구성]
-- 각 컴포넌트는 기능정의서 번호별로 1개씩 독립적으로 구현합니다. 같은 유형도 하나로 합치지 않으며, 본문 배치는 기능정의서의 개별 번호 순서를 우선합니다. 공통 고정 영역은 지정 위치를 유지합니다.
-- 기능정의서의 기능명이나 기능 설명이 비어 있으면 고객 정보, 대시보드 목표, 해당 화면의 제목과 구성, 컴포넌트 유형 및 참고 자료를 바탕으로 적절한 기능명과 설명을 스스로 판단하여 작성하고 시안에 반영합니다. 한 항목만 비어 있으면 입력된 항목은 유지하고 빈 항목만 보완합니다. 근거가 부족한 동작은 일반적인 사용 흐름에 맞춰 구성하고, 추정한 내용은 시안과 함께 별도로 명시합니다.
-- 각 화면의 기능정의서에 입력한 기능명과 설명을 해당 번호의 컴포넌트에 적용합니다. 표시 데이터, 조회 조건, 클릭 동작, 예외 처리는 입력한 설명을 기본 컴포넌트 예시보다 우선합니다. 데이터 출처·갱신 방식·비고 등 추가 항목이 입력된 경우 그대로 구현 명세로 따르고 임의로 바꾸지 않습니다.
-
-[생성 화면 필수 기능 · 오른쪽 상단 기능정의서 펼치기 / 닫기]
-- 생성하는 모든 화면의 오른쪽 상단에 항상 보이는 "기능정의서 펼치기" 버튼을 구현합니다. 초기에는 패널을 닫아두고, 버튼을 누르면 화면 오른쪽에 기능정의서 패널이 열리며 버튼은 "기능정의서 닫기"로 바뀝니다. 다시 누르거나 패널의 닫기 버튼을 누르면 닫힙니다. 실제 클릭으로 작동하게 구현합니다.
-- 패널 상단에는 현재 화면의 화면 설명을 표시하고, 패널에는 현재 화면의 아래 기능정의서를 1, 2, 3, 4, 5… 번호 순서대로 모두 표시합니다. 각 항목에 번호, 기능명, 기능 설명 전체와 함께 입력된 데이터 출처·표시 항목·조회 조건·갱신 방식·동작·예외 처리·비고를 모두 표시하고, 긴 내용은 패널 안에서 스크롤하여 읽을 수 있게 합니다. 같은 유형의 컴포넌트가 여러 개여도 각각 독립된 번호와 설명으로 표시하며 합치지 않습니다.
-- 사용자가 입력한 기능명과 설명은 내용과 줄바꿈을 보존하여 표시합니다. 빈 항목은 위 규칙에 따라 판단해 작성한 기능명과 설명을 표시합니다. 기능 설명을 구현에만 참고하고 패널에서 생략하면 안 됩니다.
-- 패널을 펼치면 본문의 각 컴포넌트에도 대응하는 번호 배지를 표시해 설명과 연결합니다. 패널을 닫으면 번호 배지를 숨기고 본문을 넓게 표시합니다. 공통 고정 영역도 해당 번호와 설명을 연결합니다.
-- 메뉴를 전환하면 현재 화면의 기능정의서와 번호만 표시하도록 갱신합니다. 작은 화면에서는 패널을 오른쪽 드로어로 열고 닫을 수 있게 하며, 펼치기 버튼에는 aria-expanded와 aria-controls를 적용합니다.
-- 커스텀 영역도 기능명과 기능 설명을 표시합니다. 붙여넣은 태그와 코드는 해당 영역 구현에 사용하고, 설명 패널에서 코드를 표시할 경우 실행되지 않는 텍스트로 표시합니다.
-
-[화면별 기능정의서 및 구성 데이터]
-${visibleScreens().map((screen,index)=>{const entries=(screen.id===activeScreen?[...sel]:Object.entries(screen.items||{})).filter(([id])=>!byId[id]?.shell||screen.layout!=='workspace');return `${index+1}. ${screen.solution} / ${screen.name}
-   레이아웃: ${screen.layout==='workspace'?'관리 / 분석 화면: 공통 영역 없이 넓은 본문':'운영 대시보드: 선택한 공통 영역만 표시'}
-   공통 영역: ${screen.layout==='workspace'?'없음':entries.filter(([id])=>byId[id]?.shell).map(([id])=>byId[id].ko).join(', ')||'없음'}
-   화면 제목: ${screen.name}
-   화면 설명: ${screen.notes?.trim()||'없음'}
-${(()=>{const au=screenAuto(screen);return [['목적',screen.purpose],['사용자',screen.users],['상위메뉴',screen.menuTop||au.menuTop],['하위메뉴',screen.menuSub||au.menuSub],['화면 경로',screen.path||au.path],['Serial No',screen.serial||au.serial]].filter(x=>x[1]&&String(x[1]).trim()).map(x=>`   ${x[0]}: ${String(x[1]).trim()}`).join('\n')})()}
-   기능정의서 (번호는 이 화면의 미리보기와 일치):
-${screenFeatures(screen).map(f=>{const d=screen.features?.[f.key]||{};return `   ${f.number}번 기능정의서 · ${f.c.ko} (${f.instance+1}번째): ${d.name?.trim()||'미입력 · 화면 목적과 컴포넌트 유형을 바탕으로 적절한 기능명을 판단하여 작성'}\n      기능 설명: ${d.description?.trim()||'미입력 · 화면 목적과 기능명을 바탕으로 표시 데이터, 동작, 조회 조건을 판단하여 작성하고 시안에 반영'}${featExtra(d)}${f.c.id==='custom'?`\n      커스텀 참고 코드 / 태그 / 링크 (설계 자료로 사용):\n${d.snippet?.trim()||'미입력 · 기능 설명과 화면 목적에 맞춰 구성'}`:''}`}).join('\n')}
-${entries.length?entries.map(([id,n],i)=>{const c=byId[id];return c?`   ${i+1}) ${c.name} (${c.ko}) × ${n}개: ${c.ai}`:''}).join('\n'):'   컴포넌트 미선택: 빈 상태와 컴포넌트 추가 안내를 표시합니다.'}`}).join('\n\n')}
-- 위 [포함할 컴포넌트]는 현재 화면 "${currentScreen().name}"의 상세입니다. 다른 화면에 중복 적용하지 않습니다.
-- 대시보드 공통 영역은 위 화면별 선택을 따릅니다. 선택하지 않은 영역을 자동 추가하지 않습니다. 관리 / 분석 화면에서는 공통 영역을 표시하지 않습니다. 공통 영역은 본문 그리드에 중복 배치하지 않습니다.
-`;
+\`\`\`json
+${JSON.stringify(buildDeckData(),null,1)}
+\`\`\``);
+  let t=L.join('\n')+'\n';
   if(REFS.length||form.refText.trim()){
     t+=`
 [참고 자료]
@@ -1596,13 +1598,10 @@ ${form.refText.trim()}
 ${form.extra.trim()}
 `;
   t+=`
-[출력 형식]
-- Gemini에서 바로 실행하고 검토할 수 있는 웹 화면 시안을 제작합니다. Canvas를 사용할 수 있으면 Canvas에 HTML 앱으로 작성하고 미리보기를 제공합니다. Canvas를 사용할 수 없는 경우에는 저장해서 브라우저로 열 수 있는 완성된 HTML 코드를 제공합니다.
-- 하나의 HTML 파일로 작성하고, CSS와 JS를 모두 포함합니다.
-- 설명이나 설계 계획만 제시하지 말고 작동하는 전체 코드를 작성합니다. 코드 중간을 생략하거나 "나머지는 동일"로 대체하지 않습니다. 별도 빌드나 API 키 없이 실행할 수 있게 하고, 외부 차트 라이브러리가 필요하면 CDN 로딩을 포함합니다.
-- 모든 화면과 개별 컴포넌트, 입력된 기능 설명, 커스텀 참고 코드, 오른쪽 상단 기능정의서 펼치기 / 닫기를 빠짐없이 구현합니다. 메뉴 전환, 버튼, 조회 조건 등은 샘플 데이터로 실제 동작하게 합니다.
-- 데스크톱 1920×1080 기준으로 설계하되 1280px 폭에서도 깨지지 않게 합니다.
-- 각 위젯에 현실적인 ${form.process} 공정 샘플 데이터를 넣고 "샘플 데이터"로 표시합니다.`;
+[출력 방식]
+- 결과는 완성된 Google Apps Script 코드 하나로 제공합니다: SlideTemplate 코드(그대로) + drawDashboard_ 함수 + 데이터 변수 + buildDeck(data) 호출. 사용자는 이 코드를 script.google.com 에 붙여 넣고 실행해 슬라이드를 만듭니다. Google 슬라이드를 직접 만들 수 있는 도구가 있으면 같은 틀로 직접 생성합니다.
+- 설명이나 계획만 제시하지 말고 실행 가능한 전체 코드를 작성합니다. 코드를 생략하거나 "나머지는 동일"로 대체하지 않습니다.
+- 규칙 6장 "완료 전 점검"을 확인하고, 화면별 슬라이드 장 수를 마지막에 한 줄로 요약합니다.`;
   return t;
 }
 /* ================= screen (dashboard draft) ================= */
@@ -1701,13 +1700,7 @@ return`<div class="doc review-page">
   </aside>
   <div class="sc-main"><div class="review-canvas-head"><div><span class="pv-tag">대시보드</span><h2>${esc(currentScreen().name)}</h2></div><span class="review-count">${screenFeatures().length}개 컴포넌트</span></div><div class="annotated-preview">${featureEditor()}<div class="preview-canvas">${dashHTML(list)}</div></div></div>
  </div>
- <section class="review-export"><header><span class="step-k">마지막 단계</span><h2>프롬프트로 제작 준비</h2><p>모든 화면의 구성과 기능 설명이 함께 포함됩니다.</p></header><div class="review-export-content">   ${REFS.length?`<p class="ref-note">참고 자료 ${REFS.filter(f=>f.text).length}/${REFS.length}개가 프롬프트에 들어가요</p>`:''}
-   <div class="fld"><label for="f-extra">추가 요구사항 <small>선택</small></label><textarea class="inp" id="f-extra" rows="4" placeholder="미리보기를 보며 추가할 내용을 적어주세요. 예: 리포트 화면 상단에 WorkKey 요약 표와 불량률 추이, 하단에 연계 대상 표를 배치해주세요.">${esc(form.extra)}</textarea><p class="hint">화면 이름과 변경할 컴포넌트를 함께 적어주세요. 입력 내용은 프롬프트에 즉시 반영되며, 미리보기에는 자동 적용되지 않습니다.</p></div>
-   <button type="button" class="btn pri lg copy-btn" id="pcopy">프롬프트 복사</button>
-   <button type="button" class="btn line copy-btn" id="popen">복사하고 Gemini 열기</button>
-   <p class="hint gemini-copy-hint">열린 Gemini에 Ctrl+V로 붙여넣으세요. Canvas를 선택하면 화면 시안을 함께 확인할 수 있습니다.</p>
-   <details class="pv"><summary>프롬프트 내용 보기</summary><pre id="pout">${esc(buildPrompt()).replace(/^(\[.+?\])/gm,'<span class="hl">$1</span>')}</pre></details>
-</div></section>
+ <button type="button" class="fab-prompt" id="open-prompt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>프롬프트 보기</button>
 </div>`};
 
 /* ================= router ================= */
@@ -1747,6 +1740,28 @@ function move(id,dir){const keys=[...sel.keys()],vis=picked().map(c=>c.id),j=vis
   const a=keys.indexOf(id),b=keys.indexOf(vis[j]);[keys[a],keys[b]]=[keys[b],keys[a]];
   const m=new Map(sel);sel.clear();keys.forEach(k=>sel.set(k,m.get(k)));saveSel();rerender();
   const btn=document.querySelector(`[data-mv="${dir}"][data-id="${id}"]`);if(btn&&!btn.disabled)btn.focus({preventScroll:true})}
+
+/* ===== 프롬프트 보기 (팝업) ===== */
+function openPromptModal(){
+  if(document.getElementById('pm'))return;
+  if(REFS.some(f=>f.st==='reading')){toast('참고 자료를 아직 읽는 중이에요. 잠시 후 다시 눌러주세요');return}
+  const prev=document.activeElement,back=document.createElement('div');back.className='pm-back';back.id='pm';
+  back.innerHTML=`<div class="pm" role="dialog" aria-modal="true" aria-labelledby="pm-t"><header><div><h2 id="pm-t">프롬프트</h2><p>Google 슬라이드 제작용 · 디자인 규칙(<b>SlideDesignRules.md</b>) 전문과 슬라이드 틀 코드가 포함됩니다${REFS.length?` · 참고 자료 ${REFS.filter(f=>f.text).length}/${REFS.length}개 포함`:''}</p></div><button type="button" class="pm-x" data-pm="close" aria-label="닫기">${X}</button></header>
+   <div class="pm-body"><div class="fld"><label for="f-extra">추가 요구사항 <small>선택</small></label><textarea class="inp" id="f-extra" rows="3" placeholder="추가로 전달할 내용을 적어주세요. 예: 2번 화면은 표 컴포넌트를 상단에 배치해주세요.">${esc(form.extra)}</textarea></div>
+   <details class="pm-rules"><summary><span>규칙과 지침</span><em>디자인 규칙 · 슬라이드 틀 코드 · 복사 시 함께 포함됩니다</em></summary><pre id="prules" tabindex="0"></pre></details>
+   <pre id="pout" tabindex="0"></pre></div>
+   <footer><span class="pm-count" id="pm-count"></span><div><button type="button" class="btn line" data-pm="close">닫기</button><button type="button" class="btn pri" id="pcopy">프롬프트 복사</button></div></footer></div>`;
+  const paint=()=>{const p=buildPrompt(),o=back.querySelector('#pout');back.querySelector('#prules').textContent=RULES_MD;const shown=RULES_MD?p.replace(RULES_MD,'(규칙과 지침 전문은 위 "규칙과 지침"에 들어 있으며, 복사하면 이 자리에 함께 포함됩니다)'):p;o.innerHTML=esc(shown).replace(/^(\[.+?\])/gm,'<span class="hl">$1</span>');back.querySelector('#pm-count').textContent=p.length.toLocaleString()+'자'};
+  const close=()=>{back.remove();document.removeEventListener('keydown',key,true);document.body.classList.remove('pm-open');if(prev&&prev.focus&&document.contains(prev))prev.focus({preventScroll:true})};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
+  back.addEventListener('mousedown',e=>{if(e.target===back)close()});
+  back.addEventListener('click',e=>{if(e.target.closest('[data-pm="close"]'))close()});
+  back.addEventListener('input',e=>{if(e.target.id==='f-extra'){form.extra=e.target.value;store.set('form',form);paint()}});
+  document.addEventListener('keydown',key,true);
+  document.body.appendChild(back);document.body.classList.add('pm-open');paint();
+  back.querySelector('#pcopy').focus();
+}
+
 /* ===== 슬라이드 미리보기: 왼쪽 화면 + 오른쪽 정의서 (구글 슬라이드 1장 형태) ===== */
 let slideOn=false,slideMoved=false,slidePages=[],slideIdx=0;
 const SL_H=1080;
@@ -1882,12 +1897,8 @@ document.addEventListener('click',e=>{
   const s=e.target.closest('.seg[data-key] button');if(s){form[s.parentElement.dataset.key]=s.dataset.v;store.set('form',form);s.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===s));return}
   const ce=e.target.closest('[data-copyel]');if(ce){const el=document.getElementById(ce.dataset.copyel);copy(el.textContent,el);return}
   const uf=e.target.closest('[data-unfile]');if(uf){const id=uf.dataset.unfile;REFS=REFS.filter(f=>f.id!==id);idb.del(id).catch(()=>{});$('#files').innerHTML=filesHTML();return}
-  if(e.target.closest('#pcopy')||e.target.closest('#popen')){
-    if(REFS.some(f=>f.st==='reading')){toast('참고 자료를 아직 읽는 중이에요. 잠시 후 다시 눌러주세요');return}
-    const p=buildPrompt(),o=$('#pout');if(o)o.innerHTML=esc(p).replace(/^(\[.+?\])/gm,'<span class="hl">$1</span>');
-    // Copy before opening Gemini; the user pastes into the new tab.
-    if(e.target.closest('#popen')){navigator.clipboard.writeText(p).then(()=>{window.open('https://gemini.google.com/app','_blank','noopener');toast('복사했어요. Gemini에 Ctrl+V로 붙여넣으세요')},()=>{const d=$('.pv');if(d)d.open=true;copy(p,o)});return}
-    const d=$('.pv');if(d)d.open=true;copy(p,o);return}
+  if(e.target.closest('#open-prompt')){openPromptModal();return}
+  if(e.target.closest('#pcopy')){const p=buildPrompt();copy(p,$('#pout'));return}
   const mv=e.target.closest('[data-mv]');if(mv){move(mv.dataset.id,+mv.dataset.mv);return}
   if(e.target.closest('#fs')){openSlide();return}
 });
