@@ -16,8 +16,8 @@
 3. 요소를 추가하지 않고 빼지 않습니다. 값이 비어 있어도 칸은 그대로 둡니다.
 4. 프롬프트의 지시와 이 문서가 충돌하면 **이 문서가 우선**합니다.
 5. 사용자가 입력한 값은 **의미를 바꾸지 않고** 그대로 JSON 에 옮깁니다. (빈 항목만 5장 규칙으로 보완)
-6. AI 가 작성하는 것은 **① 데이터(`data`) ② `draw_dashboard` 함수** 둘뿐입니다.
-7. **Google Apps Script(SlidesApp), Slides API 등으로 슬라이드를 직접 만들지 않습니다.** 반드시 PPTX 를 만들고, 마지막에 사용자가 Google 드라이브에 올려 Google 슬라이드로 여는 방법을 안내합니다.
+6. 최종 결과물은 **슬라이드(PPTX → Google 슬라이드) 하나**입니다. 코드·스크립트(.gs, Apps Script 포함)를 결과물로 내놓지 않습니다. AI 가 작성하는 것은 **① 데이터(`data`) ② `draw_dashboard` 함수** 둘뿐입니다.
+7. **Google Apps Script(SlidesApp), Slides API 등으로 슬라이드를 직접 만들지 않으며 .gs 코드를 주지 않습니다.** 반드시 PPTX 를 만들고, 마지막에 사용자가 Google 드라이브에 올려 Google 슬라이드로 여는 방법을 안내합니다.
 8. 규칙을 바꿔야 한다면 사람이 이 파일의 버전을 올려서 바꿉니다. AI 는 바꾸지 않습니다.
 
 ---
@@ -57,13 +57,13 @@
 | 컴포넌트 유형 | 11 | `#8B95A1` |
 | 기능 설명 · 소제목 내용 | 12.5 | `#4E5968`, 줄간격 155% |
 | 소제목 | 11 | 굵게 · `#8B95A1` |
-| 연계 API · 테이블명 | 12 | |
+| 데이터 참조 | 12 | |
 | 푸터 | 12 (INTERX 15 · 번호 15) | |
 
 ### Description 항목 구조 (번호 순서대로 쌓음)
 - 번호 칸 폭 56: 지름 26 · `#1B2230` · 흰 글자 13 굵게 원, 항목 높이의 세로 가운데.
-- 연계 API / 테이블명 2행(각 28, 라벨 90): 값이 없어도 칸은 둡니다.
-- 아래에 텍스트 블록: `기능명  컴포넌트유형` → 기능 설명 → (값이 있는 소제목만) `표시 항목 · 조회 조건 · 갱신 방식 · 동작·상호작용 · 예외 처리 · 비고`. **빈 소제목은 만들지 않습니다.**
+- **데이터 참조** 1행(높이 28, 라벨 90): 어떤 데이터를 쓰는지 말로 적는 칸. 값이 없어도 칸은 둡니다.
+- 아래에 텍스트 블록: `기능명  컴포넌트유형` → 기능 설명 → `표시 항목 · 조회 조건 · 갱신 방식 · 동작·상호작용 · 예외 처리 · 비고` 소제목 6개. **값이 비어 있어도 소제목은 항상 만들고 값 자리는 비워 둡니다.** (기능 설명도 비어 있으면 자리만 둡니다)
 - 표시 항목은 줄마다 `•` 글머리표.
 - 항목 사이는 `#E5E8EB` 1px 선.
 
@@ -113,15 +113,19 @@ def text_(sl, x, y, w, h, runs, size=13, bold=False, color=None, align='c', vali
     p = tf.paragraphs[0]
     p.alignment = {'l': PP_ALIGN.LEFT, 'r': PP_ALIGN.RIGHT, 'c': PP_ALIGN.CENTER}[align]
     if spacing: p.line_spacing = spacing
+    paras = [[p, size]]
     for t, sz, b, c in runs:
         parts = str(t).split('\n')
         for i, part in enumerate(parts):
             if i > 0:
                 p = tf.add_paragraph(); p.alignment = tf.paragraphs[0].alignment
                 if spacing: p.line_spacing = spacing
-            if part == '': continue
+                paras.append([p, sz])
+            if part == '': paras[-1][1] = sz; continue
             r = p.add_run(); r.text = part
             r.font.name = FONT; r.font.size = Pt(sz*0.75); r.font.bold = bool(b); r.font.color.rgb = rgb(c)
+    for q, sz in paras:                    # 빈 줄은 글자 크기를 지정해 자리(줄 높이)만 잡는다
+        if not q.runs: q._p.get_or_add_endParaRPr().set('sz', str(int(sz*0.75*100)))
     return tb
 
 def cell_(sl, x, y, w, h, s, fill=None, size=13, bold=False, color=None, align='c'):
@@ -142,13 +146,12 @@ def secs_(it):
     out = []
     for k, title in SECS:
         v = str(it.get(k) or '').strip()
-        if not v: continue
-        if k == 'displayItems': v = '\n'.join('• ' + l.strip() for l in v.split('\n') if l.strip())
+        if k == 'displayItems' and v: v = '\n'.join('• ' + l.strip() for l in v.split('\n') if l.strip())
         out.append((title, v))
     return out
 
 def item_h_(it):
-    h = 56 + 10 + 22 + 12
+    h = 28 + 10 + 22 + 12
     h += lines_(it.get('description'), 12.5, 400) * 19.4
     for _, v in secs_(it): h += 17 + lines_(v, 12.5, 400) * 19.4 + 4
     return math.ceil(h)
@@ -204,14 +207,13 @@ def draw_page_(sl, data, pg):
         if i > 0: rect_(sl, 1400, top, 480, 0.75, CL['line'])
         rect_(sl, 1415, top + (h-26)/2, 26, 26, CL['navy'], None, MSO_SHAPE.OVAL)
         text_(sl, 1415, top + (h-26)/2, 26, 26, str(it.get('no', '')), 13, True, CL['white'])
-        lab_(sl, 1456, top, 90, 28, '연계 API', 12);   cell_(sl, 1546, top, 334, 28, it.get('api', ''), None, 12, False, None, 'l')
-        lab_(sl, 1456, top+28, 90, 28, '테이블명', 12); cell_(sl, 1546, top+28, 334, 28, it.get('table', ''), None, 12, False, None, 'l')
+        lab_(sl, 1456, top, 90, 28, '데이터 참조', 12); cell_(sl, 1546, top, 334, 28, it.get('dataRef', ''), None, 12, False, None, 'l')
         runs = [((it.get('name') or '') + '  ', 14, True, CL['ink']), ((it.get('type') or '') + '\n', 11, False, CL['mute']),
                 ((it.get('description') or '') + '\n', 12.5, False, CL['sub'])]
         for title, v in secs_(it):
             runs += [(title + '\n', 11, True, CL['mute']), (v + '\n', 12.5, False, CL['sub'])]
         runs[-1] = (runs[-1][0].rstrip('\n'), *runs[-1][1:])
-        text_(sl, 1468, top + 66, 400, h - 78, runs, align='l', valign='t', spacing=1.55)
+        text_(sl, 1468, top + 38, 400, h - 50, runs, align='l', valign='t', spacing=1.55)
         top += h
     # ④ 푸터
     rect_(sl, 40, 1036, 1840, 0.75, CL['line'])
@@ -242,7 +244,7 @@ data = dict(
     items=[dict(
       no=1, type='컴포넌트 유형',
       name='기능명', description='기능 설명',
-      api='', table='',
+      dataRef='',                 # 데이터 참조: 어떤 데이터를 쓰는지 말로 (API·테이블명 아님)
       displayItems='줄바꿈으로 구분', filters='', refresh='', interaction='', exception='', note=''
     )]
   )]
@@ -276,7 +278,7 @@ build_deck(data, '요구사항정의서.pptx')   # 같은 폴더에 .pptx 생성
 ## 5. 빈 항목 처리
 
 - **기능명 · 기능 설명이 비어 있으면**: 고객 정보, 화면 목적, 컴포넌트 유형, 다른 입력값, 참고 자료를 바탕으로 판단해 작성하고 끝에 `(추정)` 을 붙입니다.
-- **연계 API · 테이블명 · 그 밖의 추가 항목이 비어 있으면**: 지어내지 않고 빈 문자열로 둡니다. (칸은 유지)
+- **데이터 참조 · 그 밖의 추가 항목이 비어 있으면**: 지어내지 않고 빈 문자열로 둡니다. (칸과 소제목은 그대로 둡니다)
 - 목적 · 사용자 · 내용이 비어 있어도 같습니다.
 
 ---
@@ -288,5 +290,5 @@ build_deck(data, '요구사항정의서.pptx')   # 같은 폴더에 .pptx 생성
 - [ ] 데이터가 입력값을 요약·변경 없이 담았고, 번호 순서인가
 - [ ] 모든 장에 대시보드가 그려졌고 번호 배지가 Description 번호와 일치하는가
 - [ ] 대시보드가 틀(x54 y332 w1332 h678) 밖으로 나가지 않았는가
-- [ ] 빈 소제목이 만들어지지 않았는가 (코드가 처리)
+- [ ] 값이 비어 있어도 소제목 6개와 데이터 참조 칸이 자리 잡혀 있는가 (코드가 처리)
 - [ ] 마지막에 화면별 슬라이드 장 수와 **Google 슬라이드로 여는 방법**(드라이브 업로드 → 우클릭 → 연결 앱 → Google 슬라이드)을 안내했는가
