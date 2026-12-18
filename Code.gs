@@ -72,7 +72,7 @@ var LINK_COLUMNS = unique([COL.INFO.VALUE, COL.TASK.LINK, COL.LOG.FILE, COL.LOG.
 // 네비게이션 시트 URL 칸에 '?page=키'라고 적으면 메뉴에서 앱 안 페이지로 열립니다.
 var PAGES = {
   'manufacturing-process': { file: 'ManufacturingProcess', title: 'INTERX 제조 프로세스 · 솔루션 적용 가이드' },
-  'interx-ds': { file: 'InterxDs', title: 'INTERX 화면설계서 가이드 제작' },
+  'interx-ds': { file: 'InterxDs', title: 'INTERX 화면설계 요구사항정의서' },
   'team-howwork': { file: 'AX_Project_team_howwork', title: 'AX Project 교육 영상' },
   'manual-guide': { file: 'ManualGuide', title: 'INTERX Manual & Guide' },
 };

@@ -9,7 +9,7 @@ AX_Project/
 ├── Code.gs                        # 서버 코드 (웹앱 진입점 · 시트 파싱 · 검색 · 메뉴)
 ├── Index.html                     # 메인 화면 (왼쪽 네비게이션 + 검색 + 회사 상세 + 페이지 프레임)
 ├── ManufacturingProcess.html      # 제조 프로세스 · 솔루션 적용 가이드 (page=manufacturing-process)
-├── InterxDs.html                  # INTERX 화면설계서 가이드 제작 (page=interx-ds)
+├── InterxDs.html                  # INTERX 화면설계 요구사항정의서 (page=interx-ds)
 ├── AX_Project_team_howwork.html   # AX Project 교육 영상 (page=team-howwork)
 ├── ManualGuide.html               # Manual & Guide 카드 갤러리 (page=manual-guide, '매뉴얼' 시트 연동)
 ├── .claspignore                   # clasp push 대상 (*.gs, *.html, appsscript.json 만)
