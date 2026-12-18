@@ -699,6 +699,16 @@ textarea.inp{min-height:96px;resize:vertical;line-height:1.55}
 .dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
 .btn.danger{background:var(--ng);color:#fff}
 .btn.danger:hover{filter:brightness(.92)}
+
+/* 첫 화면: 작성 → 전달 흐름 */
+.home-flow{list-style:none;margin:26px 0 0;padding:0;display:flex;align-items:stretch;flex-wrap:wrap;gap:8px}
+.home-flow li:not(.arr){display:flex;flex-direction:column;gap:2px;padding:11px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.home-flow li:nth-child(3){border-color:var(--brand);background:var(--brand-soft)}
+.home-flow b{font-size:14px;font-weight:700;color:var(--ink)}
+.home-flow span{font-size:12px;color:var(--ink-3)}
+.home-flow .arr{align-self:center;color:var(--ink-4);font-size:16px}
+.home .cta{margin-top:28px}
+@media(max-width:560px){.home-flow li:not(.arr){padding:9px 12px}}
 </style>
 </head>
 <body>
@@ -1149,19 +1159,22 @@ const P={};
 P.home=()=>`<div class="doc wide home">
  <section class="hero">
   <div>
-   <div class="eyebrow">INTERX DESIGN WORKSPACE</div>
-   <h1>화면설계서<br><span class="hero-accent">가이드 제작</span></h1>
-   <p class="lead">아이디어를 화면으로, 화면을 명확한 설계서로.<br>화면 구성부터 기능 정의, AI 제작 프롬프트를 완성하세요.</p>
-   <div class="cta"><a class="btn pri lg" href="#info" data-new-dashboard>가이드 제작 시작하기 <span aria-hidden="true">→</span></a><a class="home-link" href="#browse">컴포넌트 둘러보기</a></div>
+   <div class="eyebrow">IX.4 · 시스템 분석 및 설계</div>
+   <h1>화면 설계<br><span class="hero-accent">요구사항정의서</span></h1>
+   <p class="lead">기획자가 개발자에게 전달하는 개발 요청 자료입니다.<br>화면 구성과 기능 정의를 한 문서로 정리해 오해 없이 넘기세요.</p>
+   <ol class="home-flow" aria-label="작성에서 전달까지">
+    <li><b>기획자</b><span>화면·기능 정의</span></li><li class="arr" aria-hidden="true">→</li><li><b>요구사항정의서</b><span>개발 요청 자료</span></li><li class="arr" aria-hidden="true">→</li><li><b>개발자</b><span>개발 착수</span></li>
+   </ol>
+   <div class="cta"><a class="btn pri lg" href="#info" data-new-dashboard>요구사항정의서 작성하기 <span aria-hidden="true">→</span></a><a class="home-link" href="#browse">컴포넌트 둘러보기</a></div>
   </div>
-  <div class="home-preview" role="img" aria-label="화면 구성과 번호별 기능정의서를 함께 정리하는 화면설계서 예시. 샘플 데이터입니다.">
-   <div class="home-preview-top"><span>SCREEN DESIGN GUIDE</span><span class="preview-status">작성 중</span></div>
+  <div class="home-preview" role="img" aria-label="화면 구성과 번호별 기능정의를 함께 정리한 화면 설계 요구사항정의서 예시. 샘플 데이터입니다.">
+   <div class="home-preview-top"><span>IX.4 · 요구사항정의서</span><span class="preview-status">개발 요청</span></div>
    <div class="home-dashboard">
     <div class="preview-doc-head"><div><h2>생산 · 품질 현황</h2><p class="preview-caption">Quality.AI / 대시보드</p></div><span class="preview-doc-tag">화면 01</span></div>
     <div class="home-metrics"><div><div class="l">금일 생산량</div><div class="v">1,068<small>EA</small></div><div class="d">↑ 4.2% 전일 대비</div></div><div><div class="l">불량률</div><div class="v">1.09<small>%</small></div><div class="d">↓ 0.21%p 전일 대비</div></div></div>
     <div class="home-chart-title"><b><i class="preview-num">3</i>시간별 생산 추이</b><span>생산량 · EA</span></div>
     <svg class="home-chart" viewBox="0 0 360 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 15H360M0 55H360M0 95H360" fill="none" stroke="var(--line-2)"/><path d="M0 87L40 74L80 79L120 48L160 58L200 35L240 42L280 19L320 28L360 10L360 110H0Z" fill="var(--brand-soft)"/><path d="M0 87L40 74L80 79L120 48L160 58L200 35L240 42L280 19L320 28L360 10" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div class="home-axis"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span></div><div class="preview-definition"><div class="preview-definition-head"><b>기능정의서</b><span>3개 기능 연결됨</span></div><div><i class="preview-num">1</i><p><b>금일 생산량 조회</b><small>선택한 공정의 누적 생산량을 표시합니다.</small></p><span class="preview-check">✓</span></div><div><i class="preview-num">2</i><p><b>불량률 모니터링</b><small>전일 대비 변화와 품질 상태를 확인합니다.</small></p><span class="preview-check">✓</span></div></div>
+    <div class="home-axis"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span></div><div class="preview-definition"><div class="preview-definition-head"><b>기능 요구사항</b><span>개발 요청 2건</span></div><div><i class="preview-num">1</i><p><b>금일 생산량 조회</b><small>선택한 공정의 누적 생산량을 표시합니다.</small></p><span class="preview-check">✓</span></div><div><i class="preview-num">2</i><p><b>불량률 모니터링</b><small>전일 대비 변화와 품질 상태를 확인합니다.</small></p><span class="preview-check">✓</span></div></div>
    </div>
   </div>
  </section>
