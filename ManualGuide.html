@@ -164,6 +164,8 @@ button{cursor:pointer;background:none;border:0}
 .g1{fill:#fff;fill-opacity:.96}.g2{fill:#fff;fill-opacity:.72}.g3{fill:#fff;fill-opacity:.42}.g4{fill:#fff;fill-opacity:.2}
 .gs{fill:#050d24;fill-opacity:.2}.ga{fill:var(--cv)}.gl{stroke:#fff;stroke-opacity:.65;stroke-width:2;fill:none;stroke-linecap:round}
 .gv{stroke:var(--cv);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mg-stage{grid-column:1/-1;margin:14px 0 0;font-size:15px;font-weight:700;color:var(--text,#14294a)}
+.mg-stage:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -203,6 +205,19 @@ button{cursor:pointer;background:none;border:0}
     { key: 'Blue', hex: '#1745BA' }, { key: 'Navy', hex: '#14294A' }, { key: 'Cyan', hex: '#127B92' },
     { key: 'Purple', hex: '#6453A6' }, { key: 'Teal', hex: '#167D78' }, { key: 'Green', hex: '#367A56' }, { key: 'Slate', hex: '#475569' },
   ];
+  // 프로젝트 단계. 시트의 stage 값이 우선이고, 비어 있으면 제목에서 'PM03' 같은 코드를 찾으며, 없으면 '기타'입니다.
+  var STAGES = [
+    { id: 'PM00', ko: '프로젝트 기획' }, { id: 'PM01', ko: '사전 준비' }, { id: 'PM02', ko: 'Kick-Off' },
+    { id: 'PM03', ko: '데이터 수집 및 정의' }, { id: 'PM04', ko: '시스템 분석/설계' }, { id: 'PM05', ko: '데이터 분석 및 모델링' },
+    { id: 'PM06', ko: '서비스 구축' }, { id: 'PM07', ko: '시범 운영 및 오픈' }, { id: 'PM08', ko: '완료' }, { id: '기타', ko: '기타' },
+  ];
+  function stageOf(item) {
+    if (STAGES.some(function (s) { return s.id === item.stage; })) return item.stage;
+    var m = String(item.title || '').match(/pm\s*-?\s*0?([0-8])(?!\d)/i);
+    return m ? 'PM0' + m[1] : '기타';
+  }
+  function stageLabel(id) { var s = STAGES.filter(function (x) { return x.id === id; })[0]; return id === '기타' ? '기타' : id + ' ' + (s ? s.ko : ''); }
+
   // 제목 키워드 → 카테고리. 위에서부터 먼저 맞는 것이 적용되므로 솔루션 이름이 일반 단어('시스템', '프로젝트')보다 앞에 있습니다.
   var CATEGORIES = [
     { id: 'vision', en: 'Vision Inspection', ko: '비전 검사', type: 'camera', color: 'Purple', kw: ['비전', '검사', 'inspection', 'vision'] },
@@ -525,13 +540,13 @@ button{cursor:pointer;background:none;border:0}
   function visible() {
     var q = state.q.trim().toLowerCase();
     return state.items.filter(function (it) {
-      return (!q || it.title.toLowerCase().indexOf(q) > -1) && (!state.cat || Category.of(it.title).id === state.cat);
+      return (!q || it.title.toLowerCase().indexOf(q) > -1) && (!state.cat || stageOf(it) === state.cat);
     });
   }
 
   function renderChips() {
     var counts = {};
-    state.items.forEach(function (it) { var id = Category.of(it.title).id; counts[id] = (counts[id] || 0) + 1; });
+    state.items.forEach(function (it) { var id = stageOf(it); counts[id] = (counts[id] || 0) + 1; });
     el.chips.textContent = '';
     if (!state.items.length) return;
     var mk = function (id, label, n) {
@@ -540,7 +555,7 @@ button{cursor:pointer;background:none;border:0}
       el.chips.appendChild(b);
     };
     mk('', '전체', state.items.length);
-    CATEGORIES.forEach(function (c) { if (counts[c.id]) mk(c.id, c.ko, counts[c.id]); });
+    STAGES.forEach(function (c) { if (counts[c.id]) mk(c.id, c.id === '기타' ? '기타' : c.id + ' ' + c.ko, counts[c.id]); });
     if (state.cat && !counts[state.cat]) state.cat = '';
   }
 
@@ -574,7 +589,12 @@ button{cursor:pointer;background:none;border:0}
       return;
     }
     var grid = h('div', { class: 'mg-grid' });
-    list.forEach(function (it) { grid.appendChild(Card.build(it, handlers)); });
+    STAGES.forEach(function (st) {      // 단계 순서대로 묶어 보여 줍니다
+      var part = list.filter(function (it) { return stageOf(it) === st.id; });
+      if (!part.length) return;
+      grid.appendChild(h('h2', { class: 'mg-stage', text: stageLabel(st.id) + ' (' + part.length + ')' }));
+      part.forEach(function (it) { grid.appendChild(Card.build(it, handlers)); });
+    });
     if (!list.length) {
       g.appendChild(h('div', { class: 'mg-state', style: 'margin-bottom:22px' }, [h('b', { text: '검색 결과가 없습니다' }), h('p', { text: '다른 검색어를 입력하거나 카테고리 필터를 바꿔 보세요.' })]));
     }
@@ -598,7 +618,7 @@ button{cursor:pointer;background:none;border:0}
   /* ───────── 등록 · 수정 모달 ───────── */
   function openEditor(item) {
     var isEdit = !!item;
-    var f = { title: item ? item.title : '', url: item ? item.url : '', type: item ? typeFromLabel(item.cardType) : '', color: item && colorOf(item.cardColor) ? item.cardColor : '' };
+    var f = { title: item ? item.title : '', url: item ? item.url : '', type: item ? typeFromLabel(item.cardType) : '', color: item && colorOf(item.cardColor) ? item.cardColor : '', stage: item ? item.stage : '' };
     var touched = {};
 
     var iTitle = h('input', { class: 'mg-input', id: 'mg-f-title', type: 'text', maxlength: '120', placeholder: '예) 프로젝트 WBS 작성 가이드', autocomplete: 'off', 'aria-describedby': 'mg-e-title' });
@@ -608,6 +628,10 @@ button{cursor:pointer;background:none;border:0}
     var hint = h('div', { class: 'mg-hint', 'aria-live': 'polite' });
     var typeBox = h('div', { class: 'mg-types', role: 'radiogroup', 'aria-label': '카드 디자인 유형' });
     var colorBox = h('div', { class: 'mg-colors', role: 'radiogroup', 'aria-label': '카드 색상' });
+    var iStage = h('select', { class: 'mg-input', id: 'mg-f-stage' }, [h('option', { value: '', text: '자동 (제목의 PM 코드, 없으면 기타)' })].concat(
+      STAGES.map(function (s) { return h('option', { value: s.id, text: stageLabel(s.id) }); })));
+    iStage.value = f.stage || '';
+    iStage.addEventListener('change', function () { f.stage = iStage.value; });
     var previewBox = h('div');
     var banner = h('div', { class: 'mg-banner', role: 'alert', hidden: true });
 
@@ -666,6 +690,7 @@ button{cursor:pointer;background:none;border:0}
         h('div', {}, [
           h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-title' }, ['가이드 제목', h('span', { class: 'req', text: '*' })]), iTitle, eTitle]),
           h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-url' }, ['링크', h('span', { class: 'req', text: '*' }), h('small', { text: 'Google Drive 문서 · 폴더 또는 외부 웹 링크' })]), iUrl, eUrl]),
+          h('div', { class: 'mg-field' }, [h('label', { class: 'mg-label', for: 'mg-f-stage', text: '프로젝트 단계' }), iStage]),
           h('div', { class: 'mg-field' }, [h('div', { class: 'mg-label', text: '카드 디자인', id: 'mg-l-type' }), typeBox]),
           h('div', { class: 'mg-field' }, [h('div', { class: 'mg-label', text: '카드 색상', id: 'mg-l-color' }), colorBox, hint]),
         ]),
@@ -688,7 +713,7 @@ button{cursor:pointer;background:none;border:0}
       banner.hidden = true;
       if (!validate(true)) { (iTitle.getAttribute('aria-invalid') ? iTitle : iUrl).focus(); return; }
       setBusy(true);
-      Api('manualSave', { id: item ? item.id : '', title: iTitle.value.trim(), url: iUrl.value.trim(), cardType: labelOfType(resolved().type), cardColor: resolved().color })
+      Api('manualSave', { id: item ? item.id : '', title: iTitle.value.trim(), url: iUrl.value.trim(), cardType: labelOfType(resolved().type), cardColor: resolved().color, stage: iStage.value })
         .then(function (saved) {
           if (isEdit) state.items = state.items.map(function (x) { return x.id === saved.id ? saved : x; });
           else state.items.push(saved);

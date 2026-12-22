@@ -23,7 +23,8 @@ var NAV_START_ROW = 2;            // 메뉴 데이터가 시작하는 행
 var NAV_HEADERS = { category: '분류', title: '제목', url: 'URL', desc: '설명' };
 // Manual & Guide 페이지가 쓰는 시트. 헤더 이름으로 열을 찾으므로 열 순서는 바꿔도 됩니다.
 var MANUAL_SHEET = '매뉴얼';
-var MANUAL_HEADERS = { title: 'title', url: 'url', cardType: 'cardType', cardColor: 'cardColor', id: 'id', createdAt: 'createdAt', updatedAt: 'updatedAt' };
+var MANUAL_HEADERS = { title: 'title', url: 'url', cardType: 'cardType', cardColor: 'cardColor', id: 'id', createdAt: 'createdAt', updatedAt: 'updatedAt', stage: 'stage' };
+var MANUAL_STAGES = ['PM00', 'PM01', 'PM02', 'PM03', 'PM04', 'PM05', 'PM06', 'PM07', 'PM08', '기타'];   // stage 허용 값 (빈 값 = 제목에서 PM00~PM08을 찾고, 없으면 기타)
 var MANUAL_TYPES = ['폴더', '문서', '데이터베이스', '대시보드', '네트워크', '카메라', 'AI 노드', '3D 큐브', '서버'];   // cardType 허용 값 (빈 값 = 자동)
 var MANUAL_COLORS = ['Blue', 'Navy', 'Cyan', 'Purple', 'Teal', 'Green', 'Slate'];                              // cardColor 허용 값 (빈 값 = 자동)
 
@@ -211,6 +212,7 @@ function manualSave(p) {
   if (!manualUrlOk_(url)) throw new Error('http:// 또는 https:// 로 시작하는 올바른 링크를 입력해 주세요.');
   var cardType = MANUAL_TYPES.indexOf(p.cardType) > -1 ? p.cardType : '';
   var cardColor = MANUAL_COLORS.indexOf(p.cardColor) > -1 ? p.cardColor : '';
+  var stage = MANUAL_STAGES.indexOf(p.stage) > -1 ? p.stage : '';
 
   return manualLocked_(function () {
     var m = manualOpen_();
@@ -219,12 +221,12 @@ function manualSave(p) {
     if (p.id) {
       found = m.rows.filter(function (r) { return r.id === p.id; })[0];
       if (!found) throw new Error('가이드를 찾을 수 없습니다. 다른 곳에서 삭제됐을 수 있어요. 새로고침해 주세요.');
-      manualWrite_(m, found.row, { title: title, url: url, cardType: cardType, cardColor: cardColor, updatedAt: now });
-      return manualItem_({ row: found.row, id: found.id, title: title, url: url, cardType: cardType, cardColor: cardColor, createdAt: found.createdAt || now, updatedAt: now });
+      manualWrite_(m, found.row, { title: title, url: url, cardType: cardType, cardColor: cardColor, stage: stage, updatedAt: now });
+      return manualItem_({ row: found.row, id: found.id, title: title, url: url, cardType: cardType, cardColor: cardColor, stage: stage, createdAt: found.createdAt || now, updatedAt: now });
     }
     var row = 2;
     m.rows.forEach(function (r) { if (r.title || r.url) row = r.row + 1; });   // 마지막으로 내용이 있는 행 다음 칸
-    var rec = { title: title, url: url, cardType: cardType, cardColor: cardColor, id: manualNewId_(), createdAt: now, updatedAt: now };
+    var rec = { title: title, url: url, cardType: cardType, cardColor: cardColor, stage: stage, id: manualNewId_(), createdAt: now, updatedAt: now };
     manualWrite_(m, row, rec);
     manualKeepDropdowns_(m, row);
     rec.row = row;
@@ -262,6 +264,13 @@ function manualOpen_() {
     sh.setFrozenRows(1);
     sh.getRange(2, 3, 200, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MANUAL_TYPES, true).build());
     sh.getRange(2, 4, 200, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MANUAL_COLORS, true).build());
+  }
+  // 예전에 만든 시트에는 stage 열이 없으므로 맨 오른쪽에 붙입니다
+  var head0 = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getDisplayValues()[0].map(normalize);
+  if (head0.indexOf(normalize(MANUAL_HEADERS.stage)) < 0) {
+    var sc = sh.getLastColumn() + 1;
+    sh.getRange(1, sc).setValue(MANUAL_HEADERS.stage).setFontWeight('bold');
+    sh.getRange(2, sc, 200, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MANUAL_STAGES, true).build());
   }
   var lastCol = Math.max(sh.getLastColumn(), 1);
   var labels = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(normalize);
@@ -307,6 +316,7 @@ function manualItem_(r) {
     id: r.id, title: r.title, url: r.url,
     cardType: MANUAL_TYPES.indexOf(r.cardType) > -1 ? r.cardType : '',
     cardColor: MANUAL_COLORS.indexOf(r.cardColor) > -1 ? r.cardColor : '',
+    stage: MANUAL_STAGES.indexOf(r.stage) > -1 ? r.stage : '',
     createdAt: r.createdAt || '', updatedAt: r.updatedAt || '',
   };
 }
