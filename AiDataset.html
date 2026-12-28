@@ -318,6 +318,32 @@ tbody tr{transition:background .15s} tbody tr:hover{background:var(--app-soft)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+/* ───── 빈 공간 줄이기: 화면에 맞춰 키우고 가운데에 배치 ───── */
+@media screen and (min-width:901px){
+  .scroll{display:flex;flex-direction:column;scrollbar-gutter:stable}
+  .panel{margin:auto 0;width:100%;flex-shrink:0}
+  .doc{margin:0 auto}
+}
+/* 1단계: 표 두 개를 위아래로 넓게 */
+#p1 .pair{grid-template-columns:1fr;gap:6px}
+#p1 table{font-size:15px}
+#p1 th{font-size:14px;padding:14px 18px}
+#p1 td{padding:17px 18px}
+#p1 .pair h3{margin:14px 0 10px}
+/* 마지막 단계: 큰 병합표 → 점검 */
+@media screen and (min-width:901px){.fig svg{min-width:0}}
+#p2 .doc{padding-left:14px;padding-right:14px}
+#p2 .fig{padding:28px 8px}
+#p5 .m7{flex-direction:column;align-items:stretch!important}
+#p5 .m7>div:not([aria-hidden]){flex:none!important;padding:22px 26px!important}
+#p5 .m7>div[aria-hidden]{transform:rotate(90deg);padding:2px 0!important}
+#p5 .m7 h3{font-size:20px;margin-bottom:14px}
+#p5 .m7 th{font-size:15px;padding:14px}
+#p5 .m7 td{font-size:17px;padding:17px 14px}
+#p5 .m7 p{font-size:14px!important}
+#p5 .m7 ul.plain li{font-size:17px;margin:0}
+#p5 .m7 ul.plain li::before{top:11px}
+
 @media (max-width:900px){
   .lay{height:auto;grid-template-columns:1fr}
   .list{order:-1}
@@ -914,9 +940,24 @@ tbody tr{transition:background .15s} tbody tr:hover{background:var(--app-soft)}
     fill.style.width=((cur+1)/n*100)+'%';
     pos.textContent=(cur+1)+' / '+n;
     prev.disabled=cur===0; next.disabled=cur===n-1;
+    fit();
     scroll.scrollTop=0;
     try{history.replaceState(null,'','#'+cur);}catch(e){}
   }
+  // 내용이 화면보다 작으면, 넘치지 않는 선에서 최대 1.45배까지 키웁니다
+  function fit(){
+    var p=panels[cur];
+    p.style.zoom=1;
+    if(!window.matchMedia('(min-width:901px)').matches) return;
+    var lo=1, hi=1.45;
+    for(var k=0;k<7;k++){
+      var z=(lo+hi)/2; p.style.zoom=z;
+      if(p.getBoundingClientRect().height<=scroll.clientHeight && scroll.scrollWidth<=scroll.clientWidth) lo=z; else hi=z;
+    }
+    p.style.zoom=lo;
+  }
+  window.addEventListener('resize',fit);
+  if(document.fonts) document.fonts.ready.then(fit);
   [].forEach.call(items,function(b,j){b.addEventListener('click',function(){show(j)})});
   prev.addEventListener('click',function(){show(cur-1)});
   next.addEventListener('click',function(){show(cur+1)});
