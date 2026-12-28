@@ -76,6 +76,7 @@ var PAGES = {
   'interx-ds': { file: 'InterxDs', title: 'INTERX 화면설계 요구사항정의서' },
   'team-howwork': { file: 'AX_Project_team_howwork', title: 'AX Project 교육 영상' },
   'manual-guide': { file: 'ManualGuide', title: 'INTERX Manual & Guide' },
+  'ai-dataset': { file: 'AiDataset', title: 'AI 학습 데이터 셋 구축' },
 };
 
 // ───────── 웹앱 진입점 ─────────

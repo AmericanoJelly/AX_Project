@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 학습 데이터 셋 구축</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@500;700&display=swap">
+<style>
+:root{
+  --font-family:'Pretendard','Pretendard Variable','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,'D2Coding',monospace;
+  --fs-display-sm:32px; --fs-heading-md:26px; --fs-heading-sm:20px;
+  --fs-body-lg:16px; --fs-body-md:14px; --fs-body-sm:13px; --fs-body-xs:12px; --fs-label-xs:11px;
+  --fw-regular:400; --fw-medium:500; --fw-bold:700; --fw-black:800;
+  --ix-orange:#FF7F00; --ix-orange-soft:#FFF1E3; --ix-orange-line:#FFC58F;
+  --color-bg-header:#161A20; --ix-band:#161A20; --ix-band-sub:#B9C0C8;
+  --color-surface-white:#FFFFFF; --color-surface-gray-subtler:#F7F9FB; --color-surface-gray-subtle:#F3F5F8;
+  --color-text-basic:#1A1D2E; --color-text-body:#333F4B; --color-text-subtle:#5F6979; --color-text-muted:#8B95A5;
+  --color-border-gray:#E1E6ED; --color-border-strong:#C8D0DA;
+  --color-plan:#2573D8; --color-plan-soft:#EAF2FD;
+  --color-danger:#D93C4A; --color-danger-soft:#FEEBED;
+  --color-success:#179B60; --color-success-soft:#E6F5EE;
+  --radius-xs1:2px; --radius-xs3:4px; --radius-sm2:8px; --radius-md2:12px;
+  --shadow-1:0 1px 2px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --ix-band:#20262F;
+  --color-surface-white:#161A20; --color-surface-gray-subtler:#0F1216;
+  --color-surface-gray-subtle:#1F242D; --color-text-basic:#E9EDF3;
+  --color-text-body:#C6CEDA; --color-text-subtle:#A3AEBD; --color-text-muted:#78838F;
+  --color-border-gray:#2C333D; --color-border-strong:#3D4653;
+  --color-plan:#6FA4F0; --color-plan-soft:#152238;
+  --color-danger:#EE8391; --color-danger-soft:#33181D;
+  --color-success:#4FC28C; --color-success-soft:#12291F;
+  --ix-orange:#FF9A38; --ix-orange-soft:#33220F; --ix-orange-line:#7A4A14;
+}}
+:root[data-theme="dark"]{
+  --ix-band:#20262F;
+  --color-surface-white:#161A20; --color-surface-gray-subtler:#0F1216;
+  --color-surface-gray-subtle:#1F242D; --color-text-basic:#E9EDF3;
+  --color-text-body:#C6CEDA; --color-text-subtle:#A3AEBD; --color-text-muted:#78838F;
+  --color-border-gray:#2C333D; --color-border-strong:#3D4653;
+  --color-plan:#6FA4F0; --color-plan-soft:#152238;
+  --color-danger:#EE8391; --color-danger-soft:#33181D;
+  --color-success:#4FC28C; --color-success-soft:#12291F;
+  --ix-orange:#FF9A38; --ix-orange-soft:#33220F; --ix-orange-line:#7A4A14;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family);font-size:var(--fs-body-md);line-height:1.65;
+  color:var(--color-text-body);background:var(--color-surface-gray-subtler);-webkit-font-smoothing:antialiased}
+.dochead{background:var(--color-bg-header);color:#fff;padding:40px 28px}
+.dochead-in{max-width:1320px;margin:0 auto;display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
+.dh-cat{margin:0 0 12px;font-family:var(--font-mono);font-size:var(--fs-label-xs);font-weight:var(--fw-medium);
+  letter-spacing:.14em;text-transform:uppercase;color:#FF9A38}
+.dh-title{margin:0;font-size:var(--fs-display-sm);font-weight:var(--fw-black);line-height:1.25;letter-spacing:-.02em}
+.dh-sub{margin:10px 0 0;font-size:var(--fs-body-md);font-weight:var(--fw-medium);color:#D6DCE4;max-width:none}
+.dh-meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:24px 0 0;padding:16px 0 0;border-top:1px solid rgba(255,255,255,.14)}
+.dh-meta div{display:flex;gap:8px;align-items:baseline}
+.dh-meta dt{font-size:var(--fs-label-xs);letter-spacing:.06em;color:#8B95A5;margin:0}
+.dh-meta dd{margin:0;font-size:var(--fs-body-sm);color:#E9EDF3}
+.dh-logo svg{width:52px;height:auto;display:block}
+.doc{max-width:1320px;margin:0 auto;padding:44px 28px 8px}
+.sec{margin:0 0 52px}
+.sec .eyebrow{font-family:var(--font-mono);font-size:var(--fs-body-xs);font-weight:var(--fw-medium);
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ix-orange);display:block;margin-bottom:6px}
+.sec h2{margin:0;font-size:var(--fs-heading-md);font-weight:var(--fw-black);letter-spacing:-.02em;
+  line-height:1.3;color:var(--color-text-basic)}
+.sec .lead{margin:10px 0 0;font-size:var(--fs-body-lg);line-height:1.6;max-width:none;color:var(--color-text-body)}
+.sec .lead b{color:var(--color-text-basic);font-weight:var(--fw-bold)}
+.sec .rule{height:2px;background:var(--color-text-basic);margin:16px 0 22px}
+.sec h3{margin:30px 0 10px;font-size:var(--fs-heading-sm);font-weight:var(--fw-bold);
+  color:var(--color-text-basic);letter-spacing:-.01em}
+.sec h4{margin:22px 0 8px;font-size:var(--fs-body-lg);font-weight:var(--fw-bold);color:var(--color-text-basic)}
+.sec p,.sec li{max-width:none}
+.sec p{margin:0 0 12px}
+.sec strong,.sec b{color:var(--color-text-basic);font-weight:var(--fw-bold)}
+code{font-family:var(--font-mono);font-size:.92em;background:var(--color-surface-gray-subtle);
+  border:1px solid var(--color-border-gray);border-radius:var(--radius-xs3);padding:1px 6px;color:var(--color-text-basic)}
+.tw{overflow-x:auto;border:1px solid var(--color-border-gray);border-radius:var(--radius-sm2);
+  background:var(--color-surface-white);margin:0 0 18px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:var(--fs-body-sm)}
+th{text-align:left;background:var(--ix-band);color:#fff;font-weight:var(--fw-bold);
+  font-size:var(--fs-body-sm);padding:11px 14px;white-space:nowrap}
+th:first-child{border-top-left-radius:7px}
+th:last-child{border-top-right-radius:7px}
+td{padding:12px 14px;border-bottom:1px solid var(--color-border-gray);color:var(--color-text-body);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+td b,td strong{color:var(--color-text-basic)}
+td .sub{display:block;margin-top:4px;font-size:var(--fs-body-xs);color:var(--color-text-muted);line-height:1.45}
+tr.hi td{background:var(--ix-orange-soft)}
+tr.hi td:first-child{font-weight:var(--fw-black);color:var(--color-text-basic)}
+.em{color:var(--ix-orange);font-weight:var(--fw-black)}
+.dim{color:var(--color-text-muted)}
+.tag{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-label-xs);font-weight:var(--fw-medium);
+  padding:2px 7px;border-radius:var(--radius-xs1);border:1px solid transparent;white-space:nowrap}
+.tag.fixed{background:var(--color-success-soft);color:var(--color-success)}
+.tag.propose{background:var(--color-plan-soft);color:var(--color-plan)}
+.tag.assume{background:var(--color-surface-gray-subtle);color:var(--color-text-muted);border-color:var(--color-border-gray)}
+.tag.check{background:var(--color-danger-soft);color:var(--color-danger)}
+.badge{display:inline-block;font-size:var(--fs-body-xs);font-weight:var(--fw-bold);padding:4px 12px;
+  border-radius:100px;margin-bottom:10px}
+.badge.k1{background:var(--color-surface-gray-subtle);color:var(--color-text-subtle)}
+.badge.k2{background:var(--ix-orange-soft);color:var(--ix-orange);border:1px solid var(--ix-orange-line)}
+.defbox{background:var(--ix-band);color:#EDF0F3;border-radius:var(--radius-sm2);padding:24px 28px;margin:0 0 20px}
+.defbox p{margin:0;font-size:var(--fs-body-lg);line-height:1.6;max-width:none;color:#EDF0F3}
+.defbox p b{color:#FF9A38;font-weight:var(--fw-black)}
+.defbox .sub{margin-top:10px;font-size:var(--fs-body-sm);color:var(--ix-band-sub);line-height:1.55}
+.note{margin:0 0 20px;padding-left:18px;border-left:4px solid var(--ix-orange);font-size:var(--fs-body-md);
+  line-height:1.6;color:var(--color-text-basic);max-width:none}
+.note.grey{border-left-color:var(--color-text-muted)}
+.note.sm{font-size:var(--fs-body-sm)}
+.caveat{margin:0 0 20px;background:var(--ix-orange-soft);border-left:5px solid var(--ix-orange);
+  border-radius:0 var(--radius-sm2) var(--radius-sm2) 0;padding:14px 20px;font-size:var(--fs-body-sm);
+  line-height:1.6;color:var(--color-text-basic)}
+.verdict{background:var(--ix-band);color:#fff;border-radius:var(--radius-sm2);padding:22px 28px;margin:0 0 20px}
+.verdict p{margin:0;font-size:var(--fs-heading-sm);font-weight:var(--fw-bold);line-height:1.45;max-width:none;color:#fff}
+.verdict p b{color:#FF9A38}
+.verdict .path{margin-top:10px;font-size:var(--fs-body-sm);color:var(--ix-band-sub)}
+.verdict .path i{color:#FF9A38;font-style:normal;font-weight:var(--fw-black);margin:0 8px}
+.callout{border:1px solid var(--color-border-gray);border-left:3px solid var(--color-text-muted);
+  background:var(--color-surface-white);border-radius:var(--radius-sm2);padding:16px 18px;margin:0 0 20px}
+.callout b{display:block;font-size:var(--fs-body-sm);margin-bottom:6px;color:var(--color-text-basic)}
+.callout p{margin:0;font-size:var(--fs-body-sm)}
+.callout p b{display:inline;margin:0}
+.callout.info{border-left-color:var(--color-plan);background:var(--color-plan-soft)}
+.callout.warn{border-left-color:var(--ix-orange);background:var(--ix-orange-soft)}
+.callout.danger{border-left-color:var(--color-danger);background:var(--color-danger-soft)}
+ul.plain{list-style:none;margin:0 0 18px;padding:0}
+ul.plain li{position:relative;padding-left:18px;margin-bottom:9px;line-height:1.6}
+ul.plain li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--ix-orange)}
+ul.plain li b{color:var(--color-text-basic)}
+ol.reasons{list-style:none;counter-reset:r;margin:0 0 18px;padding:0}
+ol.reasons li{counter-increment:r;position:relative;padding-left:40px;margin-bottom:14px;line-height:1.6}
+ol.reasons li::before{content:counter(r);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+  background:var(--ix-band);color:#fff;font-family:var(--font-mono);font-size:var(--fs-body-xs);
+  font-weight:var(--fw-medium);display:flex;align-items:center;justify-content:center}
+ol.reasons li b{color:var(--color-text-basic)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0 0 20px}
+.card{border:1.5px solid var(--color-border-gray);border-radius:var(--radius-sm2);padding:14px 16px;
+  background:var(--color-surface-white)}
+.card.accent{border-color:var(--ix-orange);background:var(--ix-orange-soft)}
+.card .tag-label{display:block;font-family:var(--font-mono);font-size:var(--fs-label-xs);font-weight:var(--fw-medium);
+  letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-muted);margin-bottom:6px}
+.card.accent .tag-label{color:var(--ix-orange)}
+.card h3{margin:0 0 8px;font-size:var(--fs-body-lg);font-weight:var(--fw-bold);color:var(--color-text-basic);line-height:1.35}
+.card ul.plain{margin:0} .card ul.plain li{font-size:var(--fs-body-sm);margin-bottom:6px} .card p{margin:0 0 6px;font-size:var(--fs-body-sm);line-height:1.6}
+.flow{list-style:none;counter-reset:f;margin:0 0 20px;padding:0;
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:12px}
+@media (max-width:900px){.flow{grid-auto-flow:row;grid-template-columns:1fr 1fr}}
+.flow li{counter-increment:f;position:relative;background:var(--color-surface-white);
+  border:1px solid var(--color-border-gray);border-radius:var(--radius-sm2);padding:14px 12px;max-width:none}
+.flow li::before{content:counter(f,decimal-leading-zero);display:block;margin-bottom:4px;
+  font-family:var(--font-mono);font-size:var(--fs-body-sm);color:var(--ix-orange)}
+.flow li.opt{border:1.5px dashed var(--color-border-strong)}
+.flow b{display:block;white-space:nowrap;font-size:var(--fs-body-sm);color:var(--color-text-basic)}
+.flow span{display:block;margin-top:3px;font-size:var(--fs-body-xs);color:var(--color-text-muted)}
+.deflist{margin:0 0 20px}
+.deflist div{display:grid;grid-template-columns:180px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--color-border-gray)}
+.deflist dt{font-family:var(--font-mono);font-size:var(--fs-body-sm);color:var(--color-text-basic)}
+.deflist dd{margin:0;font-size:var(--fs-body-sm);color:var(--color-text-body)}
+.shift{font-family:var(--font-mono);font-size:var(--fs-body-xs)}
+.shift td,.shift th{text-align:center;padding:8px 10px}
+.shift td.on{background:var(--ix-orange-soft);color:var(--color-text-basic);font-weight:var(--fw-bold)}
+.docfoot{max-width:1320px;margin:20px auto 0;padding:22px 28px 56px;border-top:2px solid var(--color-text-basic);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.ff b{display:block;font-family:var(--font-mono);font-size:var(--fs-label-xs);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--color-text-muted);font-weight:var(--fw-medium);margin-bottom:8px}
+.ff span{display:block;font-size:var(--fs-body-sm);color:var(--color-text-subtle)}
+@media (max-width:640px){
+  .dochead{padding:28px 20px}
+  .dochead-in{flex-direction:column-reverse;align-items:flex-start;gap:16px}
+  .dh-title{font-size:24px}
+  .doc{padding:32px 20px 8px}
+  .sec h2{font-size:22px}
+  .deflist div{grid-template-columns:1fr;gap:4px}
+}
+.fig{margin:0 0 20px;background:var(--color-surface-white);border:1px solid var(--color-border-gray);
+  border-radius:var(--radius-sm2);padding:20px 16px 12px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:720px;height:auto}
+.fig.fit svg{max-width:900px;margin:0 auto}
+.fig figcaption{margin-top:8px;font-size:var(--fs-body-xs);color:var(--color-text-muted);text-align:center}
+.dsrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;margin:0 0 12px}
+.ds{border:1px solid var(--color-border-gray);border-radius:var(--radius-sm2);background:var(--color-surface-white);padding:14px 14px 4px}
+.ds-h{display:block;font-size:var(--fs-body-sm);font-weight:var(--fw-bold);color:var(--ix-orange);margin-bottom:10px}
+.ds .tw{margin-bottom:10px}
+table.mini{min-width:0;font-size:var(--fs-body-xs)}
+table.mini th{padding:8px 9px;font-size:var(--fs-body-xs)}
+table.mini td{padding:7px 9px;text-align:center;white-space:nowrap}
+table.mini td:first-child{font-family:var(--font-mono);font-weight:var(--fw-bold);color:var(--color-text-basic)}
+.ds-n li{font-size:var(--fs-body-sm);margin-bottom:4px}
+.fig.img{padding:16px;background:#fff} .fig.img img{display:block;width:100%;max-width:880px;height:auto;margin:0 auto}
+@media print{ .tw{overflow:visible} .sec{break-inside:auto} tr{break-inside:avoid} }
+/* 식별 키 카드 · 기준정보 변환 */
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 10px}
+.kc{background:var(--color-surface-white);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm2);overflow:hidden}
+.kc-h{background:var(--color-surface-gray-subtle);padding:10px 16px;font-weight:var(--fw-black);font-size:var(--fs-body-lg);color:var(--color-text-basic)}
+.kc-k{padding:14px 16px 6px}
+.kc-h small,.kc-d small{display:block;font:500 var(--fs-label-xs) var(--font-mono);letter-spacing:.08em;color:var(--ix-orange);margin-bottom:4px}
+.kc-k small{display:block;font:500 var(--fs-label-xs) var(--font-mono);letter-spacing:.08em;color:var(--ix-orange);margin-bottom:6px}
+.kc-k b{display:block;font:700 18px var(--font-mono);color:var(--color-text-basic);line-height:1.35}
+.kc-d{padding:6px 16px 14px;font-size:var(--fs-body-sm);color:var(--color-text-subtle)}
+.mm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 18px}
+.mk{border:1.5px solid var(--ix-orange)}
+.mk .kc-h{background:var(--ix-orange-soft)}
+.mk .kc-k b span{font:500 var(--fs-body-sm) var(--font-family);color:var(--color-text-muted)}
+.mk dl{margin:0;padding:4px 16px 14px}
+.mk dl div{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:baseline;padding:7px 0;border-top:1px solid var(--color-border-gray);font-size:var(--fs-body-sm)}
+.mk dt{font:500 var(--fs-label-xs) var(--font-mono);color:var(--ix-orange);letter-spacing:.06em;white-space:nowrap}
+.mm .kc-h{display:flex;align-items:baseline;gap:12px;font-family:var(--font-mono)}
+.mm .kc-h small{flex:0 0 auto;margin:0;font-family:var(--font-family);letter-spacing:0}
+.mk dd{margin:0;color:var(--color-text-body)}
+@media (max-width:900px){.mm{grid-template-columns:1fr}}
+.kbar{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ix-orange-soft);border:1.5px solid var(--ix-orange);border-radius:var(--radius-sm2);padding:12px 16px;margin:0 0 18px;font-weight:var(--fw-bold);color:var(--color-text-basic)}
+.kbar code{font-size:15px;background:var(--color-surface-white);border-color:var(--ix-orange-line)}
+.kbar span{color:var(--color-text-subtle);font-weight:var(--fw-medium);font-size:var(--fs-body-sm)}
+.norm{display:grid;grid-template-columns:130px 1fr 40px 240px;align-items:center;gap:10px 14px;background:var(--color-surface-white);border:1px solid var(--color-border-gray);border-radius:var(--radius-sm2);padding:14px 16px;margin:0 0 18px}
+.norm .nh{font:500 var(--fs-label-xs) var(--font-mono);letter-spacing:.08em;color:var(--color-text-muted);text-transform:uppercase}
+.norm .nk{font-weight:var(--fw-black);color:var(--color-text-basic)}
+.norm .nf{display:flex;flex-wrap:wrap;gap:6px}
+.norm .nf i{font-style:normal;font-size:var(--fs-body-sm);padding:4px 10px;border-radius:100px;background:var(--color-surface-gray-subtle);border:1px dashed var(--color-border-strong);color:var(--color-text-subtle)}
+.norm .na{color:var(--ix-orange);font-weight:var(--fw-black);font-size:18px;text-align:center}
+.norm .nt{font-weight:var(--fw-bold);font-size:var(--fs-body-sm);padding:6px 12px;border-radius:var(--radius-xs3);background:var(--ix-orange-soft);border:1.5px solid var(--ix-orange);color:var(--color-text-basic)}
+.norm .nt code{background:transparent;border:0;padding:0}
+/* 출처 · 식별 키 · 정보 — 라벨 1회 */
+.kg{display:grid;grid-template-columns:80px repeat(3,1fr);background:var(--color-surface-white);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm2);overflow:hidden;margin:0 0 18px;font-size:var(--fs-body-sm)}
+.kg>*{padding:9px 16px;border-top:1px solid var(--color-border-gray);color:var(--color-text-subtle)}
+.kg>:nth-child(-n+4){border-top:0;background:var(--color-surface-gray-subtle)}
+.kg .kl{font:500 var(--fs-label-xs) var(--font-mono);letter-spacing:.08em;color:var(--ix-orange);display:flex;align-items:center}
+.kg .ks{font-weight:var(--fw-black);font-size:var(--fs-body-md);color:var(--color-text-basic)}
+.kg b{font:700 14px var(--font-mono);color:var(--color-text-basic)}
+.kg .kx,.kg .kt{background:var(--ix-orange-soft)}
+.kg .kt{grid-column:span 3;text-align:center;font-weight:var(--fw-bold);color:var(--color-text-basic)}
+.kg .kt code{font-size:14px;background:var(--color-surface-white);border-color:var(--ix-orange-line);margin-right:6px}
+@media (max-width:900px){.kg{grid-template-columns:64px 1fr 1fr 1fr;font-size:12px}.kg>*{padding:8px}}
+/* 좌우 배치: 데이터 종류 | 발생지 · 식별 키 */
+.pair{display:grid;grid-template-columns:2fr 3fr;gap:24px;align-items:start}
+/* 가로 흐름 + 단계별 설명 */
+.hflow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:28px;margin:0 0 22px}
+.hflow .hc{position:relative;background:var(--color-surface-white);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm2);padding:12px 14px}
+.hflow>div:not(:last-child) .hc::after{content:"\2192";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--ix-orange);font-weight:var(--fw-bold)}
+.hflow .hn{display:block;font:500 var(--fs-body-sm) var(--font-mono);color:var(--ix-orange);margin-bottom:2px}
+.hflow .hc b{display:block;white-space:nowrap;font-size:var(--fs-body-md);color:var(--color-text-basic)}
+.hflow .hd{margin:10px 2px 0;font-size:var(--fs-body-sm);color:var(--color-text-subtle);line-height:1.55}
+@media (max-width:900px){.hflow{grid-auto-flow:row;grid-template-columns:1fr;gap:12px}.hflow .hc::after{display:none}}
+.pair>div>h3:first-child{margin-top:8px}
+.pair table{min-width:0}
+.pair .tw,.pair .kg{margin-bottom:10px}
+@media (max-width:1100px){.pair{grid-template-columns:1fr;gap:0}}
+.pair.p32{grid-template-columns:3fr 2fr}
+.pair.p73{grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:16px}
+.pair.p73 th,.pair.p73 td{padding-left:10px;padding-right:10px}
+@media (max-width:1100px){.pair.p73{grid-template-columns:1fr}}
+@media (max-width:1100px){.pair.p32{grid-template-columns:1fr}}
+/* 출처 카드: 라벨 + 값 한 줄 */
+.keys .kc-h,.keys .kc-k,.keys .kc-d{display:flex;align-items:baseline;gap:10px;padding:8px 16px}
+.keys .kc-h{font-size:var(--fs-body-md)}
+.keys .kc-k{padding-bottom:4px}
+.keys .kc-d{padding-top:4px;padding-bottom:10px}
+.keys .kc small{display:inline-block;flex:0 0 52px;margin:0}
+.keys .kc-k b{display:inline;font-size:14px}
+@media (max-width:900px){.keys{grid-template-columns:1fr}.norm{grid-template-columns:1fr}.norm .na{text-align:left}}
+
+/* ───── 화면 구성: 기본 업무 영상과 같은 '본문 + 오른쪽 목록' ───── */
+:root{--app-page:#F2F4F6;--app-soft:#F9FAFB;--app-accent:#FF6B00;--app-ink:#E05A00;--app-tint:#FFF1E6;--f-num:'Outfit','Noto Sans KR',sans-serif}
+html,body{height:100%}
+body{background:var(--app-page);word-break:keep-all}
+button{font-family:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--app-accent);outline-offset:2px}
+.lay{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px}
+.view{background:#fff;border-radius:24px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.bar{height:5px;background:var(--app-page);flex-shrink:0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#FFB066,var(--app-accent));border-radius:0 5px 5px 0;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.scroll{flex:1;min-height:0;overflow-y:auto}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--color-border-gray);flex-shrink:0}
+.pager button{border:0;border-radius:999px;background:var(--app-page);padding:9px 18px;font-size:13.5px;font-weight:700}
+.pager button.next{background:var(--app-accent);color:#fff}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .pos{font-family:var(--f-num);font-weight:700;color:var(--color-text-muted);font-size:13px}
+
+.list{background:#fff;border-radius:24px;padding:10px;display:flex;flex-direction:column;gap:4px;align-self:start;max-height:100%;overflow-y:auto}
+.list h1{margin:0;font-size:17px;font-weight:800;padding:12px 14px 10px;color:var(--color-text-basic)}
+.item{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px;border-radius:16px;transition:background .2s,transform .2s}
+.item:hover{background:var(--app-soft);transform:translateX(-3px)}
+.item .no{font-family:var(--f-num);font-weight:700;font-size:13px;width:34px;height:34px;border-radius:12px;background:var(--app-page);color:var(--color-text-muted);display:grid;place-items:center}
+.item.done .no{background:var(--app-tint);color:var(--app-ink)}
+.item small{display:block;font-size:10.5px;letter-spacing:.04em;color:var(--color-text-muted);line-height:1.4}
+.item .tt{display:block;font-size:14.5px;font-weight:800;line-height:1.4;color:var(--color-text-basic)}
+.item.on{background:var(--app-tint)}
+.item.on .no{background:var(--app-accent);color:#fff}
+.item.on .tt{color:var(--app-ink)}
+
+/* ───── 본문 꾸미기 (내용은 원본 그대로) ───── */
+.dochead{margin:14px 14px 0;border-radius:18px;padding:28px;background:radial-gradient(circle at 92% 0,rgba(255,127,0,.32),transparent 46%),var(--color-bg-header)}
+.dh-title{font-size:27px}
+.doc{padding:28px 28px 16px;max-width:1320px}
+.sec{margin:0}
+.sec .eyebrow{display:inline-block;background:var(--app-tint);color:var(--app-ink);border-radius:999px;padding:3px 12px;margin-bottom:10px}
+.sec .rule{height:0;background:none!important;margin:10px 0 12px}
+.fig{border-radius:18px;background:linear-gradient(180deg,#fff,var(--app-soft))}
+.fig svg{min-width:640px}
+.tw,.kc,.callout{border-radius:14px}
+tbody tr{transition:background .15s} tbody tr:hover{background:var(--app-soft)}
+.kc{transition:transform .2s,box-shadow .2s} .kc:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(255,127,0,.14)}
+.note{background:var(--app-soft);border-radius:0 12px 12px 0;padding:12px 18px}
+.m7>div:not([aria-hidden]){min-width:250px;border-radius:16px!important}
+.flow{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.flow li{cursor:pointer;border-radius:16px;transition:transform .2s,border-color .2s,box-shadow .2s;animation:rise .45s backwards}
+.flow li:hover,.flow li:focus-visible{transform:translateY(-4px);border-color:var(--app-accent);box-shadow:0 10px 24px rgba(255,127,0,.16)}
+.flow li::before{display:inline-block;background:var(--app-tint);border-radius:8px;padding:0 8px;margin-bottom:8px;font-weight:700}
+.flow li:nth-child(2){animation-delay:.05s}.flow li:nth-child(3){animation-delay:.1s}.flow li:nth-child(4){animation-delay:.15s}
+.flow li:nth-child(5){animation-delay:.2s}.flow li:nth-child(6){animation-delay:.25s}.flow li:nth-child(7){animation-delay:.3s}
+.flow b{white-space:normal}
+.panel{animation:rise .35s ease-out}
+.a-ln,.p-ln{stroke-dasharray:7 5;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (max-width:900px){
+  .lay{height:auto;grid-template-columns:1fr}
+  .list{order:-1}
+  .scroll{overflow:visible}
+  .doc{padding:22px 16px 12px}
+}
+@media print{.list,.pager,.bar{display:none}.lay{display:block;height:auto}.scroll,.view{overflow:visible;display:block}.panel[hidden]{display:block!important}}
+</style>
+</head>
+<body>
+<div class="lay">
+  <main class="view">
+    <div class="bar"><i id="fill"></i></div>
+    <div class="scroll" id="scroll">
+<div class="panel" id="p0" hidden><header class="dochead">
+  <div class="dochead-in">
+    <div>
+      <p class="dh-cat">GUIDE · 제조 데이터 식별·맵핑</p>
+      <h1 class="dh-title">AI 학습 데이터 셋을 만들기 위한 데이터 맵핑 가이던스</h1>
+      <p class="dh-sub">AI 학습 데이터 셋 구성 방법 — 목적(y) 정의 → 데이터 확인 → 데이터 수집 → 데이터 선별 → 병합 기준 결정 → 시계열 데이터 처리 → 병합 · 학습 데이터 셋 완성</p>
+      <dl class="dh-meta">
+        <div><dt>작성</dt><dd>이어랑 · 선임연구원</dd></div>
+        <div><dt>대상</dt><dd>신규 프로젝트 PM · PL</dd></div>
+      </dl>
+    </div>
+    <div class="dh-logo"><svg viewBox="0 0 73 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="INTERX">
+<path fill="#FFFFFF" d="M14.2861 63.6367C13.3136 63.249 10.144 59.2464 8.24961 56.651C8.20497 56.591 8.13874 56.5504 8.06475 56.5377C7.99075 56.5251 7.9147 56.5413 7.85244 56.583C7.81507 56.6077 7.7844 56.6412 7.76317 56.6805C7.74194 56.7198 7.7308 56.7637 7.73073 56.8083V63.9606H5.02427V51.5649H5.04668C5.90409 51.55 6.75527 51.7123 7.54627 52.0416C8.51544 52.5139 12.2289 57.1295 13.5774 58.8671C13.6044 58.9021 13.6393 58.9304 13.6792 58.9497C13.7191 58.9691 13.7629 58.9789 13.8073 58.9785C13.8376 58.9777 13.8676 58.9728 13.8965 58.9638C13.9526 58.9465 14.0018 58.912 14.0369 58.8652C14.072 58.8184 14.0913 58.7617 14.092 58.7033V51.5718H16.8002V63.9868C16.6868 63.9924 16.5391 64 16.3643 64C16.3419 64 16.3219 64 16.3013 64C15.613 64.0005 14.9304 63.8774 14.2861 63.6367ZM36.6678 63.9599C35.3916 63.9599 34.4712 63.6811 33.9344 63.1322C33.3913 62.5786 33.117 61.695 33.117 60.5096V55.0226C33.117 53.8372 33.3922 52.9553 33.9344 52.4002C34.4737 51.8506 35.3929 51.5723 36.6689 51.5723H44.8948V53.9676H37.9709C37.0856 53.9676 36.514 54.1681 36.2227 54.5789C35.9229 55.075 35.7839 55.6507 35.8244 56.228C35.8241 56.3046 35.8535 56.3783 35.9066 56.4337C35.9597 56.4891 36.0323 56.5219 36.1092 56.5253H44.893V58.9193H36.1086C36.0718 58.9186 36.0353 58.9251 36.0011 58.9385C35.9669 58.9518 35.9356 58.9718 35.9092 58.9972C35.8827 59.0225 35.8616 59.0529 35.8469 59.0864C35.8322 59.1199 35.8243 59.1559 35.8237 59.1925V59.3061C35.783 59.883 35.9221 60.4583 36.222 60.9537C36.5134 61.3645 37.0845 61.5653 37.9703 61.5653H44.8925V63.9606L36.6678 63.9599ZM52.4061 59.6048C52.3787 59.5713 52.3441 59.5444 52.3048 59.526C52.2656 59.5076 52.2226 59.4983 52.1792 59.4987H50.2032C50.1662 59.498 50.1295 59.5046 50.095 59.518C50.0606 59.5315 50.0291 59.5516 50.0025 59.5771C49.9759 59.6026 49.9545 59.6332 49.9398 59.6669C49.925 59.7006 49.917 59.7369 49.9163 59.7737V63.9599H47.2099V51.5723H55.4595C56.733 51.5723 57.6491 51.85 58.1787 52.3995C58.7084 52.9491 58.9872 53.8365 58.9872 55.0219V56.0248C58.9872 57.16 58.7492 58.0174 58.2825 58.5741C57.8253 59.1187 57.0273 59.4209 55.9087 59.4764C55.872 59.4773 55.8359 59.4854 55.8024 59.5003C55.769 59.5151 55.7388 59.5364 55.7136 59.5629C55.6884 59.5894 55.6687 59.6206 55.6557 59.6546C55.6427 59.6887 55.6366 59.725 55.6377 59.7614C55.6403 59.8172 55.6605 59.8707 55.6953 59.9146L58.8626 63.9585H55.9028L52.4061 59.6048ZM49.9155 54.2424V56.8083C49.9172 56.8825 49.9483 56.9529 50.002 57.0042C50.0558 57.0556 50.1278 57.0837 50.2023 57.0825H54.3664C55.0888 57.0825 55.5785 56.9786 55.8578 56.7669C56.1577 56.5376 56.3061 56.1353 56.3061 55.5363C56.3107 55.2885 56.2886 55.041 56.2402 54.7979C56.1986 54.5821 56.0805 54.3882 55.9073 54.2515C55.719 54.1194 55.4993 54.0383 55.2699 54.0164C54.9709 53.9799 54.6698 53.9638 54.3686 53.9682H50.203C50.1284 53.9668 50.0562 53.9948 50.0023 54.0462C49.9484 54.0976 49.9172 54.1681 49.9155 54.2424ZM23.6286 63.959V54.2424C23.628 54.2056 23.6201 54.1693 23.6053 54.1356C23.5906 54.1019 23.5693 54.0714 23.5427 54.0459C23.5161 54.0203 23.4847 54.0003 23.4503 53.9868C23.4159 53.9734 23.3791 53.9669 23.3421 53.9676H19.1189V51.5723H30.825V53.9676H26.598C26.5611 53.9669 26.5244 53.9736 26.4901 53.987C26.4558 54.0005 26.4245 54.0206 26.398 54.0461C26.3715 54.0716 26.3503 54.1021 26.3357 54.1358C26.321 54.1695 26.3132 54.2057 26.3126 54.2424V63.959H23.6286ZM0 63.9599V51.5729H2.73067V63.9599H0Z"></path>
+<path fill="#FF8400" d="M73 51.5718H69.9767L66.906 55.7248L63.8339 51.5718H60.8105L65.3937 57.7686L60.8105 63.9654H63.8339L66.9053 59.8125L69.976 63.9654H72.9994L68.4171 57.7686L73 51.5718Z"></path>
+<path fill="#FF7F00" d="M41.9391 20.6308L59.1602 0.00516143H41.0327L39.2188 2.17082H46.4704L40.1262 9.77034L33.7818 2.17082L32.7884 0.982813L31.9679 0H13.8404L31.0604 20.6256L25.9898 26.6998L13.8394 41.2512H31.9669L32.8733 40.1653L33.7808 39.0804H26.5289L32.8733 31.4808L37.9614 37.5747L39.2177 39.0794L41.0317 41.2502H59.1592L57.345 39.0794L41.9391 20.6308ZM42.8446 39.0855L37.8588 33.1154L32.8743 27.1444L22.9041 39.0855H19.2824L32.8774 22.8026L44.6605 36.9147H48.2823L34.6872 20.6308L32.8743 18.4589L19.2793 2.17598H30.156L32.3693 4.82846L40.1303 14.1183L50.1005 2.17699H53.7222L47.8404 9.22071L40.1262 18.4599L28.3441 4.34794H24.7223L53.7265 39.0855H42.8446Z"></path>
+</svg></div>
+  </div>
+</header><div class="doc"><section class="sec">
+  <span class="eyebrow">00 · Overview</span>
+  <h2>목적 — AI 학습 데이터 셋 구성</h2>
+  <div class="rule"></div>
+  <ol class="flow">
+    <li><b>예측 대상(y) 정의</b><span>예측 대상(y) 정의</span></li>
+    <li><b>활용 가능 데이터 확인</b><span>PLC, Sensor, MES, ERP etc.</span></li>
+    <li><b>데이터 수집</b><span>DA 연결 · 수집 → MongoDB 적재</span></li>
+    <li><b>데이터 선별</b><span>y를 예측하기 위한 필요 데이터&nbsp; · X 선별</span></li>
+    <li><b>병합 기준 결정</b><span>단위 공정 / 연속 공정</span></li>
+    <li class="opt" title="시계열 데이터일 때만 수행"><b>시계열 데이터 처리</b><span>Shot 추출 / 패턴 학습</span></li>
+    <li><b>병합 · 학습 데이터 셋</b><span>X's + y → 점검 후 학습 투입</span></li>
+  </ol>
+  <figure class="fig">
+<svg viewBox="0 0 1210 566" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PLC, Sensor, MES, ERP, 검사기에서 각각 발생한 데이터를 인터엑스 데이터 수집 시스템 DA를 거쳐 MongoDB에 적재하고, 예측 대상(y) 기준으로 선별한 뒤 병합 키와 구간으로 묶어 1행 1 학습 샘플의 학습 데이터 셋으로 만든다">
+<defs>
+  <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ix-orange)"></path></marker></defs>
+<style>
+  .a-lab{font:500 12px var(--font-mono);letter-spacing:.08em;fill:var(--ix-orange)}
+  .a-box{fill:var(--color-surface-white);stroke:var(--color-border-strong);stroke-width:1.4}
+  .a-hd{fill:var(--color-surface-gray-subtle)}
+  .a-t{font:800 17px var(--font-family);fill:var(--color-text-basic)}
+  .a-k{font:700 12px var(--font-family);fill:var(--color-text-basic)}
+  .a-ty{font:500 11px var(--font-mono);fill:var(--color-text-muted)}
+  .a-v{font:500 12.5px var(--font-family);fill:var(--color-text-subtle)}
+  .a-ts{font:500 11.5px var(--font-mono);fill:var(--ix-orange)}
+  .a-ln{fill:none;stroke:var(--ix-orange);stroke-width:1.6}
+  .a-mg{fill:var(--ix-orange-soft);stroke:var(--ix-orange);stroke-width:1.6}
+  .a-mt{font:800 14px var(--font-family);fill:var(--color-text-basic)}
+  .a-ms{font:500 12px var(--font-family);fill:var(--color-text-subtle)}
+  .a-res{fill:var(--ix-band)}
+  .a-rt{font:800 16px var(--font-family);fill:#fff}
+  .a-rs{font:500 12.5px var(--font-family);fill:#B9C0C8}
+</style>
+<text x="20" y="22" class="a-lab">AS-IS</text>
+
+<!-- PLC -->
+<rect x="20" y="36" width="210" height="168" rx="8" class="a-box"></rect>
+<path d="M20,44 a8,8 0 0 1 8,-8 h194 a8,8 0 0 1 8,8 v24 h-210 z" class="a-hd"></path>
+<text x="125" y="58" text-anchor="middle" class="a-t">PLC</text>
+<text x="34" y="90" class="a-k">상태 · 이벤트</text>
+<text x="34" y="108" class="a-v">운전 · 완료 · 알람</text>
+<text x="34" y="132" class="a-k">수량 · 코드</text>
+<text x="34" y="150" class="a-v">생산수량 · Recipe 번호</text>
+<text x="34" y="188" class="a-ts">+ timeStamp</text>
+
+<!-- Sensor -->
+<rect x="260" y="36" width="210" height="168" rx="8" class="a-box"></rect>
+<path d="M260,44 a8,8 0 0 1 8,-8 h194 a8,8 0 0 1 8,8 v24 h-210 z" class="a-hd"></path>
+<text x="365" y="58" text-anchor="middle" class="a-t">Sensor</text>
+<text x="274" y="90" class="a-k">계측값</text>
+<text x="274" y="108" class="a-v">온도 · 압력 · 유량</text>
+<text x="274" y="126" class="a-v">토크 · 진동 · 전류</text>
+<text x="274" y="188" class="a-ts">+ timeStamp</text>
+
+<!-- MES -->
+<rect x="500" y="36" width="210" height="168" rx="8" class="a-box"></rect>
+<path d="M500,44 a8,8 0 0 1 8,-8 h194 a8,8 0 0 1 8,8 v24 h-210 z" class="a-hd"></path>
+<text x="605" y="58" text-anchor="middle" class="a-t">MES</text>
+<text x="514" y="90" class="a-k">제품 · 작업 정보</text>
+<text x="514" y="108" class="a-v">제품번호 · Lot</text>
+<text x="514" y="126" class="a-v">작업지시 · 공정코드</text>
+<text x="514" y="150" class="a-k">실적</text>
+<text x="514" y="168" class="a-v">생산수량</text>
+<text x="514" y="188" class="a-ts">+ timeStamp</text>
+
+<!-- ERP -->
+<rect x="740" y="36" width="210" height="168" rx="8" class="a-box"></rect>
+<path d="M740,44 a8,8 0 0 1 8,-8 h194 a8,8 0 0 1 8,8 v24 h-210 z" class="a-hd"></path>
+<text x="845" y="58" text-anchor="middle" class="a-t">ERP</text>
+<text x="754" y="90" class="a-k">기준 · 이력&nbsp;</text>
+<text x="754" y="108" class="a-v">품목 · 자재</text>
+<text x="754" y="126" class="a-v">설비 정비 이력</text>
+<text x="754" y="188" class="a-ts">+ dateTime</text>
+
+<!-- Inspection -->
+<rect x="980" y="36" width="210" height="168" rx="8" class="a-box"></rect>
+<path d="M980,44 a8,8 0 0 1 8,-8 h194 a8,8 0 0 1 8,8 v24 h-210 z" class="a-hd"></path>
+<text x="1085" y="58" text-anchor="middle" class="a-t">검사기</text>
+<text x="994" y="90" class="a-k">결과값 및 판정&nbsp;</text>
+<text x="994" y="108" class="a-v">품질 결과값 - 합격 / 불합격</text>
+<text x="994" y="132" class="a-k">이미지</text>
+<text x="994" y="150" class="a-v">검사 이미지 경로</text>
+<text x="994" y="188" class="a-ts">+ timeStamp</text>
+
+<!-- converge -->
+<path d="M125,204 C125,250 470,250 560,268" class="a-ln" marker-end="url(#aa)"></path>
+<path d="M365,204 C365,245 520,250 580,266" class="a-ln" marker-end="url(#aa)"></path>
+<path d="M605,204 L605,262" class="a-ln" marker-end="url(#aa)"></path>
+<path d="M845,204 C845,245 690,250 630,266" class="a-ln" marker-end="url(#aa)"></path>
+<path d="M1085,204 C1085,250 740,250 650,268" class="a-ln" marker-end="url(#aa)"></path>
+
+<!-- collection (DA) -->
+<rect x="405" y="266" width="400" height="50" rx="25" class="a-mg"></rect>
+<text x="605" y="288" text-anchor="middle" class="a-mt">DA 연결 · 수집</text>
+<text x="605" y="306" text-anchor="middle" class="a-ms">인터엑스 데이터 수집 시스템 → MongoDB 적재</text>
+<path d="M605,316 L605,338" class="a-ln" marker-end="url(#aa)"></path>
+
+<!-- selection -->
+<rect x="405" y="342" width="400" height="50" rx="25" class="a-mg"></rect>
+<text x="605" y="364" text-anchor="middle" class="a-mt">데이터 선별</text>
+<text x="605" y="382" text-anchor="middle" class="a-ms">예측 대상 y · 영향 인자 X · 데이터 품질 확인</text>
+
+<path d="M605,392 L605,414" class="a-ln" marker-end="url(#aa)"></path>
+<rect x="405" y="418" width="400" height="50" rx="25" class="a-mg"></rect>
+<text x="605" y="440" text-anchor="middle" class="a-mt">병합</text>
+<text x="605" y="458" text-anchor="middle" class="a-ms">병합 키 (설비 · 제품 · 시각) + 구간 기준</text>
+
+<path d="M605,468 L605,490" class="a-ln" marker-end="url(#aa)"></path>
+<text x="20" y="528" class="a-lab">TO-BE</text>
+<rect x="355" y="494" width="500" height="60" rx="8" class="a-res"></rect>
+<text x="605" y="519" text-anchor="middle" class="a-rt">학습 데이터 셋</text>
+<text x="605" y="540" text-anchor="middle" class="a-rs">1 학습 샘플&nbsp;=&nbsp; 영향 인자 X's + 결과 y</text></svg>
+  </figure>
+</section></div></div>
+<div class="panel" id="p1" hidden><div class="doc"><section class="sec">
+  <span class="eyebrow">Step 1 · Purpose</span>
+  <h2>예측 대상 정의</h2><div class="rule" style="background: none 0% 0% / auto repeat scroll padding-box border-box rgb(26, 29, 46);"></div><div class="pair p73"><div><h3 style="font-size: 20px; font-weight: 700; color: rgb(26, 29, 46);"><span style="letter-spacing: -0.01em;">목적 유형 예시</span></h3>
+  <div class="tw"><table>
+    <thead><tr><th>목적 (제품)</th><th>무엇을</th><th>예측 대상 (y)</th><th>주요 입력 (X)</th></tr></thead>
+    <tbody>
+      <tr><td><b>품질 결과 예측</b></td><td>공정 조건으로 품질 결과 사전 예측</td><td>품질 결과값 <span style="color: rgb(26, 29, 46); background-color: rgb(247, 249, 251);">→</span>&nbsp;OK/NG or 수치값</td><td>공정 설정값 · 실측값 · 품목 · 자재</td></tr>
+      <tr><td><b>레시피 최적화</b></td><td>품질 최대 · 불량 최소 조건 탐색</td><td>품질 결과값을 기준으로 공정 설정값 최적화</td><td>조정 가능 설정값 + 고정 조건</td></tr>
+      <tr><td><b>설비 예지보전</b></td><td>고장 전 이상 징후 감지&nbsp;· 정비 시점 판단</td><td>설비 상태 — 고장 전조 · 마모 · 잔여 수명</td><td>진동 · 소음 · 전류 · 온도 Shot 특징</td></tr>
+      <tr><td><b>D.T</b></td><td>설비 · 공정 상태 가상 재현 · 조건 변경 시뮬레이션</td><td>설비 · 공정 출력 — 상태값 · 품질</td><td>입력 조건 · 동작 신호 시계열</td></tr>
+    </tbody>
+  </table></div>
+  </div><div>
+  <h3>필요한 데이터 예시</h3>
+  <div class="tw"><table>
+    <thead><tr><th>데이터 구분</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td><b>제품 · 작업 정보</b></td><td>제품 번호 · Lot · 작업 지시 · 공정 코드</td></tr>
+      <tr><td><b>상태 · 이벤트 정보</b></td><td>운전 · 제품 감지 · 완료 / 합격 / 알람</td></tr>
+      <tr><td><b>계측값</b></td><td>온도 · 압력 · 유량 · 토크</td></tr>
+      <tr><td><b>발생 시각</b></td><td>투입 · 완료 · 알람 시각</td></tr>
+    </tbody>
+  </table></div></div></div>
+</section></div></div>
+<div class="panel" id="p2" hidden><div class="doc"><section class="sec">
+  <span class="eyebrow">Step 2 ~ 4 · Inventory · Collection · Selection</span>
+  <h2>데이터 확인 · 수집 · 선별</h2>
+  <div class="rule"></div>
+  <figure class="fig">
+<svg viewBox="0 0 1210 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="데이터 근원지(Sensor · PLC, MES · ERP, 기타 장비 · 파일)의 정보를 DA에 연결하고 MongoDB에 적재한 뒤 수집 상태를 점검하고, 데이터 검토와 정제 · 품질 확인을 거친다">
+<defs>
+  <marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ix-orange)"></path></marker>
+</defs>
+<style>
+  .p-band{font:500 12px var(--font-mono);letter-spacing:.08em;fill:var(--ix-orange)}
+  .p-brk{fill:none;stroke:var(--ix-orange-line);stroke-width:1.4}
+  .p-box{fill:var(--color-surface-white);stroke:var(--color-border-strong);stroke-width:1.4}
+  .p-hd{fill:var(--color-surface-gray-subtle)}
+  .p-t{font:800 14px var(--font-family);fill:var(--color-text-basic)}
+  .p-k{font:500 11.5px var(--font-mono);fill:var(--color-text-basic)}
+  .p-v{font:500 12px var(--font-family);fill:var(--color-text-subtle)}
+  .p-ln{fill:none;stroke:var(--ix-orange);stroke-width:1.6}
+  .p-mg{fill:var(--ix-orange-soft);stroke:var(--ix-orange);stroke-width:1.6}
+  .p-mt{font:800 15px var(--font-family);fill:var(--color-text-basic)}
+  .p-ms{font:500 12px var(--font-family);fill:var(--color-text-subtle)}
+  .p-ts{font:700 12px var(--font-family);fill:var(--color-text-basic)}
+  .p-res{fill:var(--ix-band)}
+  .p-rt{font:800 15px var(--font-family);fill:#fff}
+  .p-rs{font:500 12px var(--font-family);fill:#B9C0C8}
+  .p-chk{fill:var(--color-surface-white);stroke:var(--ix-orange);stroke-width:1.4;stroke-dasharray:5 4}
+  .p-dl{fill:none;stroke:var(--ix-orange);stroke-width:1.4;stroke-dasharray:4 4}
+  .p-ct{font:700 12.5px var(--font-family);fill:var(--color-text-basic)}
+</style>
+
+<!-- step bands -->
+<text x="165" y="20" text-anchor="middle" class="p-band">STEP 2 · 데이터 발생 위치 및 내용 확인</text>
+<path d="M20,34 V28 H310 V34" class="p-brk"></path>
+<text x="542" y="20" text-anchor="middle" class="p-band">STEP 3 · 데이터 수집 및 저장</text>
+<path d="M370,34 V28 H715 V34" class="p-brk"></path>
+<text x="982" y="20" text-anchor="middle" class="p-band">STEP 4 · 활용 데이터 선별</text>
+<path d="M775,34 V28 H1190 V34" class="p-brk"></path>
+
+<!-- sources -->
+<rect x="20" y="46" width="290" height="76" rx="8" class="p-mg"></rect>
+<text x="34" y="68" class="p-t">Sensor · PLC</text>
+<text x="34" y="88" class="p-k">태그 주소 + seqNo</text>
+<text x="34" y="108" class="p-v">공정 조건 · 동작 신호 · 설비 상태</text>
+
+<rect x="20" y="132" width="290" height="76" rx="8" class="p-mg"></rect>
+<text x="34" y="154" class="p-t">Legacy (MES · ERP)</text>
+<text x="34" y="174" class="p-k">Primary Key / Foreign Key</text>
+<text x="34" y="194" class="p-v">품목 · 작업지시 · 생산 실적 · 정비 이력</text>
+
+<rect x="20" y="218" width="290" height="76" rx="8" class="p-mg"></rect>
+<text x="34" y="240" class="p-t">기타 장비 · 파일</text>
+<text x="34" y="260" class="p-k">컨트롤러 · DAQ · 파일명</text>
+<text x="34" y="280" class="p-v">고속 실측 시계열 · 검사 이미지 · 판정</text>
+
+<rect x="20" y="302" width="290" height="30" rx="6" class="p-box"></rect>
+<text x="165" y="322" text-anchor="middle" class="p-ts">공통 키 timeStamp (발생 시각)</text>
+
+<!-- converge to DA -->
+<path d="M310,84 C345,84 340,178 366,184" class="p-ln" marker-end="url(#pa)"></path>
+<path d="M310,170 L366,186" class="p-ln" marker-end="url(#pa)"></path>
+<path d="M310,256 C345,256 340,198 366,192" class="p-ln" marker-end="url(#pa)"></path>
+
+
+<!-- DA -->
+<rect x="370" y="145" width="150" height="90" rx="10" class="p-mg"></rect>
+<text x="445" y="180" text-anchor="middle" class="p-mt">DA 연결</text>
+<text x="445" y="200" text-anchor="middle" class="p-ms">인터엑스 데이터</text>
+<text x="445" y="216" text-anchor="middle" class="p-ms">수집 시스템</text>
+<path d="M520,190 L561,190" class="p-ln" marker-end="url(#pa)"></path>
+
+<!-- MongoDB cylinder -->
+<path d="M565,158 V222 A75,12 0 0 0 715,222 V158" class="p-mg"></path>
+<ellipse cx="640" cy="158" rx="75" ry="12" class="p-mg"></ellipse>
+<text x="640" y="196" text-anchor="middle" class="p-mt">MongoDB 적재</text>
+<text x="640" y="216" text-anchor="middle" class="p-ms">원천 그대로 저장</text>
+<path d="M640,234 L640,252" class="p-dl"></path>
+<rect x="565" y="252" width="150" height="48" rx="8" class="p-chk"></rect>
+<text x="640" y="272" text-anchor="middle" class="p-ct">수집 상태 점검</text>
+<text x="640" y="290" text-anchor="middle" class="p-ms">누락 · 중단 · 지연</text>
+<path d="M715,190 L771,190" class="p-ln" marker-end="url(#pa)"></path>
+
+<!-- review -->
+<rect x="775" y="145" width="190" height="90" rx="10" class="p-mg"></rect>
+<text x="870" y="180" text-anchor="middle" class="p-mt">데이터 검토</text>
+<text x="870" y="200" text-anchor="middle" class="p-ms">결과값 y — OK/NG · 수치값</text>
+<text x="870" y="216" text-anchor="middle" class="p-ms">X 선별 — y의 영향 인자들</text>
+<path d="M965,190 L1001,190" class="p-ln" marker-end="url(#pa)"></path>
+
+<!-- cleanse -->
+<rect x="1005" y="145" width="185" height="90" rx="10" class="p-mg"></rect>
+<text x="1097" y="172" text-anchor="middle" class="p-mt">정제 · 품질 확인</text>
+<text x="1097" y="192" text-anchor="middle" class="p-ms">결측 · 중복 제거</text>
+<text x="1097" y="208" text-anchor="middle" class="p-ms">설정값 · 실측값 구분</text>
+<text x="1097" y="224" text-anchor="middle" class="p-ms"></text></svg><br>
+
+<!-- output -->
+
+  </figure>
+</section></div></div>
+<div class="panel" id="p3" hidden><div class="doc"><section class="sec">
+  <span class="eyebrow">Step 5 · Merge Rule</span>
+  <h2>데이터 병합 기준 결정</h2>
+  <div class="rule"></div>
+  <h3>데이터 형식 확인</h3>
+  <figure class="fig fit">
+<svg viewBox="0 0 960 436" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="단위 공정은 A · B · C 구간마다 같은 시간의 여러 센서 데이터를 세로로 취합해 구간 1개를 1행으로 만들고(대표 과제: 설비 예지보전 · 이상 탐지), 연속 공정은 한 제품이 시간 흐름에 따라 지나간 공정 데이터를 대각선으로 연결한다(대표 과제: 공정 조건 최적화 · 품질 예측)">
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ix-orange)"></path></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--color-text-muted)"></path></marker>
+</defs>
+<style>
+  .t1{font:800 20px var(--font-family);fill:var(--color-text-basic)}
+  .t2{font:500 14px var(--font-family);fill:var(--color-text-subtle)}
+  .lb{font:700 13px var(--font-family);fill:var(--color-text-basic)}
+  .sm{font:500 12px var(--font-family);fill:var(--color-text-muted)}
+  .mono{font:500 12px var(--font-mono);fill:var(--color-text-muted)}
+  .wave{fill:none;stroke:var(--color-text-subtle);stroke-width:1.6}
+  .grid{stroke:var(--color-border-gray);stroke-width:1}
+  .axis{stroke:var(--color-text-muted);stroke-width:1.4}
+  .band{fill:var(--ix-orange-soft);stroke:var(--ix-orange);stroke-width:1.6;stroke-dasharray:5 4}
+  .dot{fill:var(--ix-orange)}
+  .res{fill:var(--ix-band)}
+  .rt{font:800 15px var(--font-family);fill:#fff}
+  .rs{font:500 12px var(--font-family);fill:#B9C0C8}
+  .cell{fill:var(--color-surface-gray-subtle);stroke:var(--color-border-gray)}
+  .pc{fill:var(--ix-orange)}
+  .pt{font:800 12px var(--font-mono);fill:#fff}
+  .gc{fill:var(--color-surface-white);stroke:var(--color-border-strong)}
+  .gt{font:500 11px var(--font-mono);fill:var(--color-text-muted)}
+  .link{stroke:var(--ix-orange);stroke-width:2;fill:none}
+</style>
+
+<!-- LEFT : UNIT -->
+<text x="20" y="30" class="t1">단위 공정</text>
+<text x="20" y="54" class="t2">같은 시간에 생성되는 여러 데이터</text>
+
+<rect x="105" y="76" width="90" height="206" rx="6" class="band"></rect>
+<rect x="215" y="76" width="90" height="206" rx="6" class="band"></rect>
+<rect x="325" y="76" width="90" height="206" rx="6" class="band"></rect>
+<text x="150" y="70" text-anchor="middle" class="lb" style="fill:var(--ix-orange)">A 구간</text>
+<text x="260" y="70" text-anchor="middle" class="lb" style="fill:var(--ix-orange)">B 구간</text>
+<text x="370" y="70" text-anchor="middle" class="lb" style="fill:var(--ix-orange)">C 구간</text>
+
+<text x="20" y="105" class="lb">진동</text>
+<path class="wave" d="M90,100 l17.5,-9 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,18 l17.5,-18 l17.5,9"></path>
+<text x="20" y="155" class="lb">소음</text>
+<path class="wave" d="M90,150 l17.5,-5 l17.5,10 l17.5,-10 l17.5,10 l17.5,-10 l17.5,10 l17.5,-14 l17.5,18 l17.5,-14 l17.5,10 l17.5,-10 l17.5,10 l17.5,-10 l17.5,10 l17.5,-10 l17.5,10 l17.5,-10 l17.5,10 l17.5,-10 l17.5,5"></path>
+<text x="20" y="205" class="lb">부하</text>
+<path class="wave" d="M90,212 h15 q20,-34 45,-34 q25,0 45,34 h20 q20,-34 45,-34 q25,0 45,34 h20 q20,-34 45,-34 q25,0 45,34 h25"></path>
+<text x="20" y="255" class="lb">PLC</text>
+<path class="wave" d="M90,262 h15 v-20 h90 v20 h20 v-20 h90 v20 h20 v-20 h90 v20 h25"></path>
+
+<g class="dot">
+<circle cx="150" cy="100" r="4.5"></circle><circle cx="150" cy="150" r="4.5"></circle><circle cx="150" cy="178" r="4.5"></circle><circle cx="150" cy="242" r="4.5"></circle>
+<circle cx="260" cy="100" r="4.5"></circle><circle cx="260" cy="150" r="4.5"></circle><circle cx="260" cy="178" r="4.5"></circle><circle cx="260" cy="242" r="4.5"></circle>
+<circle cx="370" cy="100" r="4.5"></circle><circle cx="370" cy="150" r="4.5"></circle><circle cx="370" cy="178" r="4.5"></circle><circle cx="370" cy="242" r="4.5"></circle>
+</g>
+
+<line x1="90" y1="300" x2="440" y2="300" class="axis" marker-end="url(#ag)"></line>
+<text x="440" y="318" text-anchor="end" class="sm">시간</text>
+
+<line x1="150" y1="286" x2="150" y2="336" class="link" marker-end="url(#ah)"></line>
+<line x1="260" y1="286" x2="260" y2="336" class="link" marker-end="url(#ah)"></line>
+<line x1="370" y1="286" x2="370" y2="336" class="link" marker-end="url(#ah)"></line>
+<rect x="70" y="340" width="390" height="52" rx="8" class="res"></rect>
+<text x="84" y="371" class="rt">B 구간 Data =</text>
+<rect x="186" y="354" width="52" height="24" rx="5" class="pc"></rect><text x="212" y="371" text-anchor="middle" class="pt">진동</text>
+<text x="247" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="256" y="354" width="52" height="24" rx="5" class="pc"></rect><text x="282" y="371" text-anchor="middle" class="pt">소음</text>
+<text x="317" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="326" y="354" width="52" height="24" rx="5" class="pc"></rect><text x="352" y="371" text-anchor="middle" class="pt">부하</text>
+<text x="387" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="396" y="354" width="52" height="24" rx="5" class="pc"></rect><text x="422" y="371" text-anchor="middle" class="pt">PLC</text>
+
+<line x1="480" y1="20" x2="480" y2="392" class="grid" stroke-dasharray="4 4"></line>
+
+<!-- RIGHT : CONTINUOUS -->
+<text x="520" y="30" class="t1">연속 공정</text>
+<text x="520" y="54" class="t2">시간 흐름에 따라 생성되는 데이터</text>
+
+<text x="520" y="105" class="lb">공정 A</text>
+<text x="520" y="155" class="lb">공정 B</text>
+<text x="520" y="205" class="lb">공정 C</text>
+<text x="520" y="255" class="lb">검사</text>
+
+<!-- other products (gray) -->
+<g>
+<rect x="680" y="86" width="44" height="28" rx="5" class="gc"></rect><text x="702" y="105" text-anchor="middle" class="gt">P4</text>
+<rect x="760" y="86" width="44" height="28" rx="5" class="gc"></rect><text x="782" y="105" text-anchor="middle" class="gt">P5</text>
+<rect x="840" y="86" width="44" height="28" rx="5" class="gc"></rect><text x="862" y="105" text-anchor="middle" class="gt">P6</text>
+<rect x="600" y="136" width="44" height="28" rx="5" class="gc"></rect><text x="622" y="155" text-anchor="middle" class="gt">P2</text>
+<rect x="760" y="136" width="44" height="28" rx="5" class="gc"></rect><text x="782" y="155" text-anchor="middle" class="gt">P4</text>
+<rect x="840" y="136" width="44" height="28" rx="5" class="gc"></rect><text x="862" y="155" text-anchor="middle" class="gt">P5</text>
+<rect x="600" y="186" width="44" height="28" rx="5" class="gc"></rect><text x="622" y="205" text-anchor="middle" class="gt">P1</text>
+<rect x="680" y="186" width="44" height="28" rx="5" class="gc"></rect><text x="702" y="205" text-anchor="middle" class="gt">P2</text>
+<rect x="840" y="186" width="44" height="28" rx="5" class="gc"></rect><text x="862" y="205" text-anchor="middle" class="gt">P4</text>
+<rect x="680" y="236" width="44" height="28" rx="5" class="gc"></rect><text x="702" y="255" text-anchor="middle" class="gt">P1</text>
+<rect x="760" y="236" width="44" height="28" rx="5" class="gc"></rect><text x="782" y="255" text-anchor="middle" class="gt">P2</text>
+</g>
+<!-- tracked product P3 diagonal -->
+<path class="link" d="M646,114 L680,136 M726,164 L760,186 M806,214 L840,236" marker-end="url(#ah)"></path>
+<rect x="600" y="86" width="44" height="28" rx="5" class="pc"></rect><text x="622" y="105" text-anchor="middle" class="pt">P3</text>
+<rect x="680" y="136" width="44" height="28" rx="5" class="pc"></rect><text x="702" y="155" text-anchor="middle" class="pt">P3</text>
+<rect x="760" y="186" width="44" height="28" rx="5" class="pc"></rect><text x="782" y="205" text-anchor="middle" class="pt">P3</text>
+<rect x="840" y="236" width="44" height="28" rx="5" class="pc"></rect><text x="862" y="255" text-anchor="middle" class="pt">P3</text>
+<text x="600" y="130" class="sm">조건</text><text x="680" y="180" class="sm">조건</text><text x="760" y="230" class="sm">조건</text><text x="840" y="280" class="sm" style="fill:var(--ix-orange);font-weight:700">OK/NG</text>
+
+<line x1="590" y1="300" x2="920" y2="300" class="axis" marker-end="url(#ag)"></line>
+<text x="622" y="318" text-anchor="middle" class="mono">t3</text><text x="702" y="318" text-anchor="middle" class="mono">t4</text>
+<text x="782" y="318" text-anchor="middle" class="mono">t5</text><text x="862" y="318" text-anchor="middle" class="mono">t6</text>
+<text x="920" y="318" text-anchor="end" class="sm">시간</text>
+
+<line x1="742" y1="324" x2="742" y2="336" class="link" marker-end="url(#ah)"></line>
+<rect x="510" y="340" width="440" height="52" rx="8" class="res"></rect>
+<text x="522" y="371" class="rt">P3의 Data =</text>
+<rect x="612" y="354" width="58" height="24" rx="5" class="pc"></rect><text x="641" y="371" text-anchor="middle" class="pt">공정 A</text>
+<text x="679" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="688" y="354" width="58" height="24" rx="5" class="pc"></rect><text x="717" y="371" text-anchor="middle" class="pt">공정 B</text>
+<text x="755" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="764" y="354" width="58" height="24" rx="5" class="pc"></rect><text x="793" y="371" text-anchor="middle" class="pt">공정 C</text>
+<text x="831" y="372" text-anchor="middle" class="rt">+</text>
+<rect x="840" y="354" width="72" height="24" rx="5" class="pc"></rect><text x="876" y="371" text-anchor="middle" class="pt">검사 결과</text>
+<!-- 대표 과제 -->
+<text x="265" y="420" text-anchor="middle" class="lb"><tspan style="fill:var(--ix-orange)">대표 과제</tspan>&nbsp;&nbsp;설비 예지보전 · 이상 탐지</text>
+<text x="730" y="420" text-anchor="middle" class="lb"><tspan style="fill:var(--ix-orange)">대표 과제</tspan>&nbsp;&nbsp;공정 조건 최적화 · 품질 예측</text></svg>
+  </figure>
+  <h3>인터엑스 맵핑 방법</h3>
+  <div class="note sm">출처마다 다른 식별 키 → <b>키 2종</b>으로 연결 · 공정 데이터는 추적 키, 환경 데이터는 시간 키</div>
+  <div class="mm">
+    <div class="kc mk"><div class="kc-h"><small>① 공정 · 설정 · 시계열</small>workingNumber&nbsp;</div>
+      <dl>
+        <div><dt>대상</dt><dd>생산 · 설정 · 시계열 데이터&nbsp;</dd></div>
+        <div><dt>무결성 제약</dt><dd>중복 · NULL 절대 불가</dd></div>
+        <div><dt>Shot Data</dt><dd>공정 시작~완료 구간의 통계치(A) 또는 구간 값 전체(B) 병합</dd></div>
+      </dl></div>
+    <div class="kc mk"><div class="kc-h"><small>② 환경 변수</small>timeStamp</div>
+      <dl>
+        <div><dt>대상</dt><dd>환경 데이터 (온도 · 습도)</dd></div>
+        <div><dt>동기화 기준</dt><dd>전 설비 · 서버 NTP/PTP 시각 일치</dd></div>
+        <div><dt>연결 방식</dt><dd>생산 구간&nbsp;timeStamp 기준 교차 맵핑</dd></div>
+      </dl></div>
+  </div>
+</section></div></div>
+<div class="panel" id="p4" hidden><div class="doc"><section class="sec">
+  <span class="eyebrow">Step 6 · Time-series Processing</span>
+  <h2>시계열 데이터 처리</h2>
+  <div class="rule"></div>
+  <div class="note sm"><b>시계열 데이터</b> = 일정 주기로 계속 기록되는 데이터 · 구간 기준 결정 · 분할은 공통, 이후 <b>A</b> 또는 <b>B</b>로 처리<br>
+    <b>A. Shot 특징</b> = 설정 구간을 대표값 한 행으로 줄인 데이터<br>
+    <b>B. 패턴 학습</b> = 설정 구간 데이터의 패턴</div>
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0 2px"><h3 style="margin:0;font-size:17px;font-weight:800">A. Shot 특징</h3></div>
+  <figure class="fig fit">
+<svg viewBox="0 0 1340 230" style="max-width:1219px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="시계열 파형을 구간 기준에 따라 START에서 END로 자르고(공통), A 방식은 대표값을 계산해 컬럼명과 Shot 키를 붙인 뒤 평균 최대 최소 표준편차 트렌드 대표값 한 행으로 만든다">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ix-orange)"></path></marker></defs>
+<style>
+  .s-l{font:800 18px var(--font-family);fill:var(--color-text-basic)}
+  .s-m{font:500 12px var(--font-family);fill:var(--color-text-muted)}
+  .s-w{fill:none;stroke:var(--color-text-subtle);stroke-width:1.6}
+  .s-b{fill:var(--ix-orange-soft);stroke:var(--ix-orange);stroke-width:1.6;stroke-dasharray:5 4}
+  .s-o{font:700 13px var(--font-family);fill:var(--ix-orange)}
+  .s-c{fill:var(--color-surface-gray-subtle);stroke:var(--color-border-gray)}
+  .s-h{fill:var(--ix-band)}
+  .s-ht{font:700 11px var(--font-family);fill:#fff}
+  .s-v{font:500 12px var(--font-mono);fill:var(--color-text-basic)}
+  .s-st{font:700 12.5px var(--font-family);fill:var(--color-text-basic)}
+  .s-sn{font:800 12.5px var(--font-mono);fill:var(--ix-orange)}
+  .s-sd{font:500 11.5px var(--font-family);fill:var(--color-text-subtle)}
+  .s-box{fill:var(--color-surface-white);stroke:var(--ix-orange);stroke-width:1.4}
+</style>
+
+<!-- ① raw time series (scaled) -->
+<text x="20" y="28" class="s-l">① 시계열 원본</text>
+<g transform="translate(-7.8,0) scale(0.927,1)">
+<rect x="138" y="44" width="174" height="130" rx="6" class="s-b" vector-effect="non-scaling-stroke"></rect>
+<path class="s-w" vector-effect="non-scaling-stroke" d="M30,110 l15,-6 l15,12 l15,-6 l15,4 l15,-4 l15,6 l15,-6 l15,-30 l12,58 l12,-46 l12,40 l12,-56 l12,64 l12,-50 l12,38 l12,-44 l12,52 l12,-40 l12,30 l12,-22 l12,14 l15,-6 l15,6 l15,-4 l15,4 l15,-6 l15,6 l15,-4"></path>
+<line x1="30" y1="190" x2="440" y2="190" stroke="var(--color-text-muted)" stroke-width="1.4" vector-effect="non-scaling-stroke"></line>
+</g>
+<text x="120" y="40" class="s-o">START</text><text x="281" y="40" text-anchor="end" class="s-o">END</text>
+<text x="400" y="208" text-anchor="end" class="s-m">시간</text>
+<text x="201" y="208" text-anchor="middle" class="s-m">동작 1회 구간</text>
+<line x1="410" y1="110" x2="551" y2="110" stroke="var(--ix-orange)" stroke-width="2" marker-end="url(#ah2)"></line>
+
+<!-- ② Shot extraction steps -->
+<text x="559" y="28" class="s-l">② 구간 처리</text>
+<rect x="557" y="37" width="306" height="182" rx="8" class="s-box"></rect>
+<text x="851" y="62" text-anchor="end" class="s-m">공통</text>
+<line x1="569" y1="132" x2="851" y2="132" stroke="var(--color-border-gray)" stroke-width="1" stroke-dasharray="4 3"></line>
+<text x="851" y="146" text-anchor="end" style="font:700 11px var(--font-family);fill:var(--ix-orange)">A. Shot 특징</text>
+<text x="571" y="62" class="s-sn">1</text><text x="587" y="62" class="s-st">구간 기준 결정</text>
+<text x="587" y="78" class="s-sd">단위: 동작 시작·끝 신호 · 연속: 공정 시작~완료</text>
+<text x="571" y="104" class="s-sn">2</text><text x="587" y="104" class="s-st">구간 분할</text>
+<text x="587" y="120" class="s-sd">START~END 사이 값만 추출, 구간 밖 값 제외</text>
+<text x="571" y="146" class="s-sn">3</text><text x="587" y="146" class="s-st">대표값 계산</text>
+<text x="587" y="162" class="s-sd">평균 · 최대 · 최소 · 표준편차 (필요 시 트렌드)</text>
+<text x="571" y="188" class="s-sn">4</text><text x="587" y="188" class="s-st">컬럼명 및 Shot key 부여</text>
+<text x="587" y="204" class="s-sd">X값의 컬럼명, Shot key 추가</text>
+<line x1="871" y1="110" x2="1012" y2="110" stroke="var(--ix-orange)" stroke-width="2" marker-end="url(#ah2)"></line>
+
+<!-- ③ Shot feature row (small) -->
+<text x="1020" y="28" class="s-l">③ A. Shot 특징 나열</text>
+<rect x="1020" y="82" width="300" height="28" rx="4" class="s-h"></rect>
+<text x="1050" y="100" text-anchor="middle" class="s-ht">평균</text><text x="1110" y="100" text-anchor="middle" class="s-ht">최대</text>
+<text x="1170" y="100" text-anchor="middle" class="s-ht">최소</text><text x="1230" y="100" text-anchor="middle" class="s-ht">표준편차</text>
+<text x="1290" y="100" text-anchor="middle" class="s-ht">트렌드</text>
+<rect x="1020" y="110" width="300" height="28" rx="4" class="s-c"></rect>
+<text x="1050" y="129" text-anchor="middle" class="s-v">5.0</text><text x="1110" y="129" text-anchor="middle" class="s-v">8.4</text>
+<text x="1170" y="129" text-anchor="middle" class="s-v">2.0</text><text x="1230" y="129" text-anchor="middle" class="s-v">2.3</text>
+<text x="1290" y="129" text-anchor="middle" class="s-v">-0.08</text>
+<text x="1170" y="160" text-anchor="middle" class="s-m">→ 병합 데이터 한 행의 예시 (숫자는 예시 값)</text></svg></figure>
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0 2px"><h3 style="margin:0;font-size:17px;font-weight:800">B. 패턴 학습</h3></div>
+  <figure class="fig fit">
+<svg viewBox="0 0 1340 270" style="max-width:1219px" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B 방식: 시계열 원본을 구간 기준 결정, 구간 분할(공통), 길이 맞추기, 정규화, 채널 묶기와 Shot 키 부여를 거쳐 Shot 한 개당 패턴 학습 데이터 한 행으로 만든다">
+<defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ix-orange)"></path></marker></defs>
+<style>
+  .b-l{font:800 18px var(--font-family);fill:var(--color-text-basic)}
+  .b-m{font:500 12px var(--font-family);fill:var(--color-text-muted)}
+  .b-w{fill:none;stroke:var(--color-text-subtle);stroke-width:1.5}
+  .b-f{fill:var(--ix-orange-soft);stroke:var(--ix-orange);stroke-width:1.4;stroke-dasharray:5 4}
+  .b-t{font:700 11.5px var(--font-family);fill:var(--ix-orange)}
+  .b-box{fill:var(--color-surface-white);stroke:var(--ix-orange);stroke-width:1.4}
+  .b-sn{font:800 12.5px var(--font-mono);fill:var(--ix-orange)}
+  .b-st{font:700 12.5px var(--font-family);fill:var(--color-text-basic)}
+  .b-sd{font:500 11.5px var(--font-family);fill:var(--color-text-subtle)}
+  .b-h{fill:var(--ix-band)}
+  .b-ht{font:700 11px var(--font-family);fill:#fff}
+  .b-c{fill:var(--color-surface-gray-subtle);stroke:var(--color-border-gray)}
+  .b-v{font:500 12px var(--font-mono);fill:var(--color-text-basic)}
+  .b-mw{fill:none;stroke:var(--color-text-basic);stroke-width:1.2}
+</style>
+
+<!-- ① raw time series with two shots of different length -->
+<text x="20" y="28" class="b-l">① 시계열 원본</text>
+<rect x="50" y="44" width="150" height="130" rx="6" class="b-f"></rect>
+<rect x="250" y="44" width="94" height="130" rx="6" class="b-f"></rect>
+<path class="b-w" d="M20,110 l10,-4 l10,8 l10,-4 l10,-26 l10,54 l10,-46 l10,40 l10,-52 l10,60 l10,-48 l10,38 l10,-42 l10,48 l10,-38 l10,28 l10,-22 l10,14 l10,-8 l10,6 l10,-4 l10,4 l10,-6 l10,4 l10,-30 l10,56 l10,-48 l10,44 l10,-50 l10,46 l10,-36 l10,26 l10,-14 l10,6 l10,-4 l10,4 l10,-4 l10,2"></path>
+<line x1="20" y1="190" x2="400" y2="190" stroke="var(--color-text-muted)" stroke-width="1.4"></line>
+<text x="125" y="166" text-anchor="middle" class="b-t">구간 1</text>
+<text x="297" y="166" text-anchor="middle" class="b-t">구간 2</text>
+<text x="400" y="208" text-anchor="end" class="b-m">시간</text>
+<text x="197" y="208" text-anchor="middle" class="b-m">구간마다 길이가 다를 수 있음</text>
+<text x="197" y="226" text-anchor="middle" class="b-m">레시피 · 설비 상태 · 지연</text>
+<line x1="410" y1="110" x2="551" y2="110" stroke="var(--ix-orange)" stroke-width="2" marker-end="url(#ah3)"></line>
+
+<!-- ② B processing steps -->
+<text x="559" y="28" class="b-l">② 구간 처리</text>
+<rect x="557" y="37" width="306" height="224" rx="8" class="b-box"></rect>
+<text x="851" y="62" text-anchor="end" class="b-m">공통</text>
+<line x1="569" y1="132" x2="851" y2="132" stroke="var(--color-border-gray)" stroke-width="1" stroke-dasharray="4 3"></line>
+<text x="851" y="146" text-anchor="end" style="font:700 11px var(--font-family);fill:var(--ix-orange)">B. 패턴 학습</text>
+<text x="571" y="62" class="b-sn">1</text><text x="587" y="62" class="b-st">구간 기준 결정</text>
+<text x="587" y="78" class="b-sd">단위: 동작 시작·끝 신호 · 연속: 공정 시작~완료</text>
+<text x="571" y="104" class="b-sn">2</text><text x="587" y="104" class="b-st">구간 분할</text>
+<text x="587" y="120" class="b-sd">START~END 사이 값만 추출, 구간 밖 값 제외</text>
+<text x="571" y="146" class="b-sn">3</text><text x="587" y="146" class="b-st">길이 맞추기</text>
+<text x="587" y="162" class="b-sd">같은 점 개수로 리샘플링 · 짧으면 패딩</text>
+<text x="571" y="188" class="b-sn">4</text><text x="587" y="188" class="b-st">정규화</text>
+<text x="587" y="204" class="b-sd">센서마다 다른 단위 · 크기를 같은 범위로</text>
+<text x="571" y="230" class="b-sn">5</text><text x="587" y="230" class="b-st">채널 묶기 및 Shot key 부여</text>
+<text x="587" y="246" class="b-sd">같은 구간의 센서 값을 채널로 쌓음</text>
+<line x1="871" y1="110" x2="1012" y2="110" stroke="var(--ix-orange)" stroke-width="2" marker-end="url(#ah3)"></line>
+<!-- ③ waveform array row -->
+<text x="1020" y="28" class="b-l">③ B. 패턴 학습 데이터</text>
+<rect x="1020" y="74" width="300" height="28" rx="4" class="b-h"></rect>
+<text x="1060" y="92" text-anchor="middle" class="b-ht">Shot key</text>
+<text x="1155" y="92" text-anchor="middle" class="b-ht">센서 1 패턴</text>
+<text x="1265" y="92" text-anchor="middle" class="b-ht">센서 2 패턴</text>
+<rect x="1020" y="102" width="300" height="36" rx="4" class="b-c"></rect>
+<text x="1060" y="125" text-anchor="middle" class="b-v">○</text>
+<path class="b-mw" d="M1112,121 l7,-8 l7,13 l7,-11 l7,9 l7,-12 l7,14 l7,-9 l7,6 l7,-5 l7,4 l7,-3"></path>
+<path class="b-mw" d="M1222,120 l7,-6 l7,9 l7,-10 l7,12 l7,-7 l7,5 l7,-8 l7,10 l7,-6 l7,3 l7,-2"></path>
+<text x="1170" y="160" text-anchor="middle" class="b-m">→ 병합 데이터 한 행의 예시 (X = 구간 값 전체)</text>
+</svg>
+  </figure>
+</section></div></div>
+<div class="panel" id="p5" hidden><div class="doc"><section class="sec">
+  <span class="eyebrow">Step 7 · Merge &amp; Check</span>
+  <h2>최종 병합 · 학습 데이터 셋 완성</h2>
+  <div class="rule"></div>
+  <style>
+  .m7 h3{margin:0 0 10px;font-size:17px;font-weight:800}
+  .m7 th{font-size:11.5px;padding:7px 10px}
+  .m7 td{font-size:12px;padding:7px 10px}
+  .m7 .tw{margin:0 0 10px}
+  .m7 .note{font-size:11.5px;padding-left:12px;border-left-width:3px;line-height:1.5}
+  .m7 ul.plain li{font-size:12px;margin-bottom:6px;line-height:1.5}
+  .m7 ul.plain li::before{top:7px}
+  </style>
+  <div class="m7" style="display:flex;align-items:stretch;flex-wrap:wrap;row-gap:12px">    <div style="flex:1 1 0;background:var(--color-surface-white);border:1.5px solid var(--color-border-gray);border-radius:var(--radius-sm2);padding:14px 16px">
+      <h3 style="margin-top:0">① 최종 병합 및 학습 데이터 셋 완성</h3>
+      <div class="tw"><table style="width:100%;min-width:0">
+        <thead><tr><th style="width:84px;text-align:center">병합 키</th><th style="width:56px;text-align:center;border-left:1px solid rgba(255,255,255,.25)">X<sub>1</sub></th><th style="width:56px;text-align:center">X<sub>2</sub></th><th style="width:56px;text-align:center">X<sub>3</sub></th><th style="width:56px;text-align:center">…</th><th style="width:56px;text-align:center;border-left:1px solid rgba(255,255,255,.25)">y</th></tr></thead>
+        <tbody><tr style="text-align:center"><td><b>키<sub>1</sub></b></td><td style="border-left:1px solid var(--color-border-gray)">○</td><td>○</td><td>○</td><td>…</td><td style="border-left:1px solid var(--color-border-gray)"><b>○</b></td></tr><tr style="text-align:center"><td><b>키<sub>2</sub></b></td><td style="border-left:1px solid var(--color-border-gray)">○</td><td>○</td><td>○</td><td>…</td><td style="border-left:1px solid var(--color-border-gray)"><b>○</b></td></tr><tr style="text-align:center"><td><b>키<sub>3</sub></b></td><td style="border-left:1px solid var(--color-border-gray)">○</td><td>○</td><td>○</td><td>…</td><td style="border-left:1px solid var(--color-border-gray)"><b>○</b></td></tr></tbody>
+      </table></div>
+      <p style="margin:0;text-align:right;font-size:11px;line-height:1.6;color:var(--color-text-muted)"><b style="color:var(--color-text-subtle)">X:</b> y에 영향을 미치는 인자&nbsp; &nbsp;<b>y:</b><span style="color: var(--color-text-muted);"> 결과값</span></p>
+    </div>
+    <div aria-hidden="true" style="align-self:center;padding:0 16px;font:800 22px var(--font-family);color:var(--ix-orange)">→</div>
+    <div style="flex:1 1 0;background:var(--color-surface-white);border:1.5px solid var(--color-border-gray);border-radius:var(--radius-sm2);padding:14px 16px;border-color:var(--ix-orange);background:var(--ix-orange-soft)">
+      <h3 style="margin-top:0">② 점검</h3>
+      <ul class="plain" style="margin:0">
+        <li><b>키 무결성</b>&nbsp;누락 · 중복 확인</li>
+      </ul>
+    </div>
+  </div>
+</section></div></div>
+    </div>
+    <div class="pager"><button type="button" id="prev">← 이전</button><span class="pos" id="pos"></span><button type="button" class="next" id="next">다음 →</button></div>
+  </main>
+  <nav class="list" aria-label="목차"><h1>AI 학습 데이터 셋 구축</h1><button type="button" class="item" data-i="0"><span class="no">00</span><span class="tx"><small>00 · Overview</small><span class="tt">목적 — AI 학습 데이터 셋 구성</span></span></button><button type="button" class="item" data-i="1"><span class="no">01</span><span class="tx"><small>Step 1 · Purpose</small><span class="tt">예측 대상 정의</span></span></button><button type="button" class="item" data-i="2"><span class="no">02</span><span class="tx"><small>Step 2 ~ 4 · Inventory · Collection · Selection</small><span class="tt">데이터 확인 · 수집 · 선별</span></span></button><button type="button" class="item" data-i="3"><span class="no">03</span><span class="tx"><small>Step 5 · Merge Rule</small><span class="tt">데이터 병합 기준 결정</span></span></button><button type="button" class="item" data-i="4"><span class="no">04</span><span class="tx"><small>Step 6 · Time-series Processing</small><span class="tt">시계열 데이터 처리</span></span></button><button type="button" class="item" data-i="5"><span class="no">05</span><span class="tx"><small>Step 7 · Merge &amp; Check</small><span class="tt">최종 병합 · 학습 데이터 셋 완성</span></span></button></nav>
+</div>
+<script>
+(function(){
+  var panels=document.querySelectorAll('.panel'), items=document.querySelectorAll('.item'),
+      scroll=document.getElementById('scroll'), fill=document.getElementById('fill'),
+      prev=document.getElementById('prev'), next=document.getElementById('next'), pos=document.getElementById('pos');
+  var n=panels.length, cur=0;
+  function show(i){
+    cur=Math.max(0,Math.min(n-1,i));
+    for(var j=0;j<n;j++){
+      panels[j].hidden=j!==cur;
+      items[j].classList.toggle('on',j===cur);
+      items[j].classList.toggle('done',j<cur);
+      items[j].setAttribute('aria-current',j===cur?'true':'false');
+    }
+    fill.style.width=((cur+1)/n*100)+'%';
+    pos.textContent=(cur+1)+' / '+n;
+    prev.disabled=cur===0; next.disabled=cur===n-1;
+    scroll.scrollTop=0;
+    try{history.replaceState(null,'','#'+cur);}catch(e){}
+  }
+  [].forEach.call(items,function(b,j){b.addEventListener('click',function(){show(j)})});
+  prev.addEventListener('click',function(){show(cur-1)});
+  next.addEventListener('click',function(){show(cur+1)});
+  document.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight') show(cur+1); else if(e.key==='ArrowLeft') show(cur-1);
+  });
+  // 개요의 7단계 카드를 누르면 해당 설명 화면으로 이동
+  var TARGET=[1,2,2,2,3,4,5];
+  [].forEach.call(document.querySelectorAll('.flow li'),function(li,j){
+    li.tabIndex=0; li.setAttribute('role','button');
+    li.addEventListener('click',function(){show(TARGET[j])});
+    li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show(TARGET[j])}});
+  });
+  show(parseInt(location.hash.slice(1),10)||0);
+})();
+</script>
+</body>
+</html>
