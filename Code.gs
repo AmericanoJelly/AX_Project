@@ -77,6 +77,7 @@ var PAGES = {
   'team-howwork': { file: 'AX_Project_team_howwork', title: 'AX Project 교육 영상' },
   'manual-guide': { file: 'ManualGuide', title: 'INTERX Manual & Guide' },
   'ai-dataset': { file: 'AiDataset', title: 'AI 학습 데이터 셋 구축' },
+  'ontology': { file: 'Ontology', title: '온톨로지 · 지식그래프 샘플' },
 };
 
 // ───────── 웹앱 진입점 ─────────

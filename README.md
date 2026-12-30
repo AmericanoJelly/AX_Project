@@ -44,6 +44,7 @@ AX_Project/
 | `InterxDs.html` | `?page=interx-ds` | 화면설계서 가이드 |
 | `AX_Project_team_howwork.html` | `?page=team-howwork` | 교육 영상 |
 | `AiDataset.html` | `?page=ai-dataset` | AI 학습 데이터 셋 구축 (데이터 맵핑 가이던스) |
+| `Ontology.html` | `?page=ontology` | 온톨로지 · 지식그래프 샘플 |
 | `ManualGuide.html` | `?page=manual-guide` | 매뉴얼 · 가이드 카드 (추가 · 수정 · 삭제, `매뉴얼` 시트에 저장) |
 
 `&full=1`을 붙이면 네비게이션 없이 페이지만 전체 화면으로 열립니다.

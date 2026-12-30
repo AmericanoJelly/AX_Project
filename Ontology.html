@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>온톨로지 · 지식그래프 샘플</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#F2F4F6;color:#333F4B;font-family:'Pretendard','Noto Sans KR',sans-serif;line-height:1.6;word-break:keep-all}
+main{max-width:1320px;margin:0 auto;background:#fff;border-radius:24px;padding:14px 14px 28px}
+header{background:#161A20;color:#fff;border-radius:18px;padding:28px}
+header p{margin:0 0 10px;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#FF9A38}
+h1{margin:0;font-size:27px;font-weight:800}
+section{padding:30px 14px 0}
+h2{margin:0 0 4px;font-size:24px;font-weight:800;color:#1A1D2E}
+.lead{margin:0 0 14px}
+.fig{border:1px solid #E1E6ED;border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;min-width:860px;height:auto}
+.e{stroke:#8B95A5;stroke-width:1.5}
+.el{font-size:12px;font-weight:700;fill:#5F6979;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:5px}
+.n rect{stroke-width:1.5} .n text{text-anchor:middle}
+.t{font-size:16px;font-weight:800;fill:#1A1D2E} .s{font-size:11.5px;fill:#5F6979} .k{font-size:11.5px;font-weight:500;fill:#333F4B}
+.mes rect{fill:#EAF2FD;stroke:#2573D8} .plc rect{fill:#F1ECFB;stroke:#7A5AC8} .erp rect{fill:#F3F5F8;stroke:#8B95A5}
+.sen rect{fill:#E6F5EE;stroke:#179B60} .key rect{fill:#FFF1E3;stroke:#FF7F00;stroke-width:3}
+.y rect{fill:#fff;stroke:#FF7F00;stroke-dasharray:6 4} .ng rect{fill:#FEEBED;stroke:#D93C4A}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;font-size:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.note{margin:12px 0 0;border-left:4px solid #FF7F00;background:#F9FAFB;border-radius:0 12px 12px 0;padding:12px 18px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header><p>GUIDE · 제조 데이터 모델</p><h1>온톨로지 · 지식그래프 샘플</h1></header>
+<section>
+<h2>온톨로지</h2>
+<p class="lead">어떤 <b>개념</b>이 있고 서로 <b>어떤 관계</b>인지 정의한 설계도</p>
+<div class="fig">
+<svg viewBox="0 0 1215 690" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="제조 데이터 온톨로지: 제품, 공정 실행, 설비, 센서, 검사 결과 등 개념과 관계">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8B95A5"/></marker></defs>
+<line class="e" x1="205" y1="102" x2="380" y2="208" marker-end="url(#a1)"/>
+<line class="e" x1="450" y1="102" x2="450" y2="208" marker-end="url(#a1)"/>
+<line class="e" x1="765" y1="208" x2="765" y2="102" marker-end="url(#a1)"/>
+<line class="e" x1="835" y1="208" x2="1010" y2="102" marker-end="url(#a1)"/>
+<line class="e" x1="560" y1="250" x2="655" y2="250" marker-end="url(#a1)"/>
+<line class="e" x1="340" y1="250" x2="245" y2="250" marker-end="url(#a1)"/>
+<line class="e" x1="875" y1="250" x2="970" y2="250" marker-end="url(#a1)"/>
+<line class="e" x1="1080" y1="398" x2="1080" y2="292" marker-end="url(#a1)"/>
+<line class="e" x1="520" y1="398" x2="695" y2="292" marker-end="url(#a1)"/>
+<line class="e" x1="765" y1="292" x2="765" y2="398" marker-end="url(#a1)"/>
+<line class="e" x1="875" y1="440" x2="970" y2="440" marker-end="url(#a1)"/>
+<line class="e" x1="695" y1="482" x2="520" y2="588" marker-end="url(#a1)"/>
+<line class="e" x1="835" y1="482" x2="1010" y2="588" marker-end="url(#a1)"/>
+<g class="n erp"><rect x="25.0" y="18.0" width="220" height="84" rx="14"/><text class="t" x="135" y="48">품목 · 자재</text><text class="s" x="135" y="68">Material · ERP</text><text class="k" x="135" y="87">itemCode</text></g>
+<g class="n mes"><rect x="340.0" y="18.0" width="220" height="84" rx="14"/><text class="t" x="450" y="48">작업지시</text><text class="s" x="450" y="68">WorkOrder · MES</text><text class="k" x="450" y="87">orderNo · 생산수량</text></g>
+<g class="n mes"><rect x="655.0" y="18.0" width="220" height="84" rx="14"/><text class="t" x="765" y="48">공정</text><text class="s" x="765" y="68">Process · MES</text><text class="k" x="765" y="87">processCode</text></g>
+<g class="n plc"><rect x="970.0" y="18.0" width="220" height="84" rx="14"/><text class="t" x="1080" y="48">설정 조건</text><text class="s" x="1080" y="68">Recipe · PLC</text><text class="k" x="1080" y="87">recipeNo · 설정값</text></g>
+<g class="n y"><rect x="25.0" y="208.0" width="220" height="84" rx="14"/><text class="t" x="135" y="238">검사 결과 (y)</text><text class="s" x="135" y="258">Inspection · 검사기</text><text class="k" x="135" y="277">OK/NG · 이미지 경로</text></g>
+<g class="n mes"><rect x="340.0" y="208.0" width="220" height="84" rx="14"/><text class="t" x="450" y="238">제품</text><text class="s" x="450" y="258">Product · MES</text><text class="k" x="450" y="277">제품번호 · Lot</text></g>
+<g class="n key"><rect x="655.0" y="208.0" width="220" height="84" rx="14"/><text class="t" x="765" y="238">공정 실행</text><text class="s" x="765" y="258">ProcessRun</text><text class="k" x="765" y="277">workingNumber</text></g>
+<g class="n sen"><rect x="970.0" y="208.0" width="220" height="84" rx="14"/><text class="t" x="1080" y="238">Shot 특징 (X)</text><text class="s" x="1080" y="258">ShotFeature</text><text class="k" x="1080" y="277">평균 · 최대 · 최소 · 표준편차</text></g>
+<g class="n sen"><rect x="340.0" y="398.0" width="220" height="84" rx="14"/><text class="t" x="450" y="428">환경</text><text class="s" x="450" y="448">Environment · Sensor</text><text class="k" x="450" y="467">timeStamp · 온도 · 습도</text></g>
+<g class="n erp"><rect x="655.0" y="398.0" width="220" height="84" rx="14"/><text class="t" x="765" y="428">설비</text><text class="s" x="765" y="448">Equipment · ERP</text><text class="k" x="765" y="467">equipmentId</text></g>
+<g class="n sen"><rect x="970.0" y="398.0" width="220" height="84" rx="14"/><text class="t" x="1080" y="428">센서</text><text class="s" x="1080" y="448">Sensor</text><text class="k" x="1080" y="467">온도 · 압력 · 진동 · 전류</text></g>
+<g class="n plc"><rect x="340.0" y="588.0" width="220" height="84" rx="14"/><text class="t" x="450" y="618">이벤트</text><text class="s" x="450" y="638">Event · PLC</text><text class="k" x="450" y="657">운전 · 완료 · 알람</text></g>
+<g class="n erp"><rect x="970.0" y="588.0" width="220" height="84" rx="14"/><text class="t" x="1080" y="618">정비 이력</text><text class="s" x="1080" y="638">Maintenance · ERP</text><text class="k" x="1080" y="657">dateTime</text></g>
+<text class="el" x="292" y="159">투입된다</text>
+<text class="el" x="450" y="159">생산한다</text>
+<text class="el" x="765" y="159">유형이다</text>
+<text class="el" x="922" y="159">적용한다</text>
+<text class="el" x="608" y="254">거친다</text>
+<text class="el" x="292" y="254">검사받는다</text>
+<text class="el" x="922" y="254">생성한다</text>
+<text class="el" x="1080" y="349">계측한다</text>
+<text class="el" x="608" y="349">시간으로 결합</text>
+<text class="el" x="765" y="349">사용한다</text>
+<text class="el" x="922" y="444">부착한다</text>
+<text class="el" x="608" y="539">발생시킨다</text>
+<text class="el" x="922" y="539">이력을 가진다</text>
+</svg>
+</div>
+<div class="legend"><span><i style="background:#2573D8"></i>MES</span><span><i style="background:#7A5AC8"></i>PLC</span><span><i style="background:#179B60"></i>Sensor</span><span><i style="background:#8B95A5"></i>ERP</span><span><i style="background:#FF7F00"></i>연결 키 · 예측 대상</span></div>
+</section>
+<section>
+<h2>지식그래프</h2>
+<p class="lead">온톨로지에 <b>실제 데이터</b>를 채운 것 — 아래 값은 설명용 가상 데이터</p>
+<div class="fig">
+<svg viewBox="0 0 1200 680" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="지식그래프 샘플: 제품 P3와 P4가 같은 설비와 설정 조건을 공유하고 검사 결과가 다름">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8B95A5"/></marker></defs>
+<line class="e" x1="520" y1="95" x2="420" y2="145" marker-end="url(#a2)"/>
+<line class="e" x1="680" y1="95" x2="780" y2="145" marker-end="url(#a2)"/>
+<line class="e" x1="260" y1="185" x2="180" y2="185" marker-end="url(#a2)"/>
+<line class="e" x1="940" y1="185" x2="1020" y2="185" marker-end="url(#a2)"/>
+<line class="e" x1="340" y1="225" x2="340" y2="290" marker-end="url(#a2)"/>
+<line class="e" x1="860" y1="225" x2="860" y2="290" marker-end="url(#a2)"/>
+<line class="e" x1="180" y1="330" x2="260" y2="330" marker-end="url(#a2)"/>
+<line class="e" x1="1020" y1="330" x2="940" y2="330" marker-end="url(#a2)"/>
+<line class="e" x1="420" y1="330" x2="520" y2="330" marker-end="url(#a2)"/>
+<line class="e" x1="780" y1="330" x2="680" y2="330" marker-end="url(#a2)"/>
+<line class="e" x1="340" y1="370" x2="340" y2="435" marker-end="url(#a2)"/>
+<line class="e" x1="860" y1="370" x2="860" y2="435" marker-end="url(#a2)"/>
+<line class="e" x1="412" y1="370" x2="528" y2="435" marker-end="url(#a2)"/>
+<line class="e" x1="788" y1="370" x2="672" y2="435" marker-end="url(#a2)"/>
+<line class="e" x1="600" y1="515" x2="600" y2="580" marker-end="url(#a2)"/>
+<line class="e" x1="528" y1="580" x2="412" y2="515" marker-end="url(#a2)"/>
+<line class="e" x1="672" y1="580" x2="788" y2="515" marker-end="url(#a2)"/>
+<line class="e" x1="680" y1="498" x2="1020" y2="597" marker-end="url(#a2)"/>
+<g class="n mes"><rect x="520.0" y="15.0" width="160" height="80" rx="14"/><text class="t" x="600" y="43">WO-1230-01</text><text class="s" x="600" y="63">작업지시</text><text class="k" x="600" y="82">생산수량 500</text></g>
+<g class="n mes"><rect x="260.0" y="145.0" width="160" height="80" rx="14"/><text class="t" x="340" y="173">P3</text><text class="s" x="340" y="193">제품</text><text class="k" x="340" y="212">Lot A01</text></g>
+<g class="n mes"><rect x="780.0" y="145.0" width="160" height="80" rx="14"/><text class="t" x="860" y="173">P4</text><text class="s" x="860" y="193">제품</text><text class="k" x="860" y="212">Lot A01</text></g>
+<g class="n y"><rect x="20.0" y="145.0" width="160" height="80" rx="14"/><text class="t" x="100" y="173">OK</text><text class="s" x="100" y="193">검사 결과</text><text class="k" x="100" y="212">치수 정상</text></g>
+<g class="n ng"><rect x="1020.0" y="145.0" width="160" height="80" rx="14"/><text class="t" x="1100" y="173">NG</text><text class="s" x="1100" y="193">검사 결과</text><text class="k" x="1100" y="212">미성형</text></g>
+<g class="n key"><rect x="260.0" y="290.0" width="160" height="80" rx="14"/><text class="t" x="340" y="318">WN-0003</text><text class="s" x="340" y="338">공정 실행 · 사출</text><text class="k" x="340" y="357">14:02:10</text></g>
+<g class="n key"><rect x="780.0" y="290.0" width="160" height="80" rx="14"/><text class="t" x="860" y="318">WN-0004</text><text class="s" x="860" y="338">공정 실행 · 사출</text><text class="k" x="860" y="357">14:03:05</text></g>
+<g class="n sen"><rect x="20.0" y="290.0" width="160" height="80" rx="14"/><text class="t" x="100" y="318">ENV 14:02</text><text class="s" x="100" y="338">환경</text><text class="k" x="100" y="357">24.1℃ · 48%</text></g>
+<g class="n sen"><rect x="1020.0" y="290.0" width="160" height="80" rx="14"/><text class="t" x="1100" y="318">ENV 14:03</text><text class="s" x="1100" y="338">환경</text><text class="k" x="1100" y="357">24.2℃ · 49%</text></g>
+<g class="n plc"><rect x="520.0" y="290.0" width="160" height="80" rx="14"/><text class="t" x="600" y="318">R-07</text><text class="s" x="600" y="338">설정 조건</text><text class="k" x="600" y="357">금형 60℃</text></g>
+<g class="n sen"><rect x="260.0" y="435.0" width="160" height="80" rx="14"/><text class="t" x="340" y="463">SHOT-0003</text><text class="s" x="340" y="483">Shot 특징</text><text class="k" x="340" y="502">최대 압력 82 MPa</text></g>
+<g class="n sen"><rect x="780.0" y="435.0" width="160" height="80" rx="14"/><text class="t" x="860" y="463">SHOT-0004</text><text class="s" x="860" y="483">Shot 특징</text><text class="k" x="860" y="502">최대 압력 61 MPa</text></g>
+<g class="n erp"><rect x="520.0" y="435.0" width="160" height="80" rx="14"/><text class="t" x="600" y="463">IM-02</text><text class="s" x="600" y="483">설비 · 사출기</text><text class="k" x="600" y="502">2호기</text></g>
+<g class="n sen"><rect x="520.0" y="580.0" width="160" height="80" rx="14"/><text class="t" x="600" y="608">PT-01</text><text class="s" x="600" y="628">센서</text><text class="k" x="600" y="647">금형 내압</text></g>
+<g class="n erp"><rect x="1020.0" y="580.0" width="160" height="80" rx="14"/><text class="t" x="1100" y="608">M-0412</text><text class="s" x="1100" y="628">정비 이력</text><text class="k" x="1100" y="647">노즐 교체</text></g>
+<text class="el" x="470" y="124">생산</text>
+<text class="el" x="730" y="124">생산</text>
+<text class="el" x="220" y="189">검사 결과</text>
+<text class="el" x="980" y="189">검사 결과</text>
+<text class="el" x="340" y="262">거침</text>
+<text class="el" x="860" y="262">거침</text>
+<text class="el" x="220" y="334">시간 결합</text>
+<text class="el" x="980" y="334">시간 결합</text>
+<text class="el" x="470" y="334">적용</text>
+<text class="el" x="730" y="334">적용</text>
+<text class="el" x="340" y="406">생성</text>
+<text class="el" x="860" y="406">생성</text>
+<text class="el" x="470" y="406">사용</text>
+<text class="el" x="730" y="406">사용</text>
+<text class="el" x="600" y="552">부착</text>
+<text class="el" x="470" y="552">계측</text>
+<text class="el" x="730" y="552">계측</text>
+<text class="el" x="952" y="581">정비</text>
+</svg>
+</div>
+<p class="note">P3(OK)와 P4(NG)는 같은 설비 <b>IM-02</b>, 같은 설정 <b>R-07</b>을 썼지만 최대 압력이 <b>82 → 61 MPa</b>로 다릅니다. 이렇게 관계를 따라가며 불량 원인 후보를 찾습니다.</p>
+</section>
+</main>
+</body>
+</html>
